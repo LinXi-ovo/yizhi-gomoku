@@ -10,7 +10,7 @@ body:has(#drawer:not([hidden])) main{margin-right:342px}
 @media(max-width:1130px){body:has(#drawer:not([hidden])) main{margin:auto;padding-bottom:36vh}#drawer{width:100%;height:34vh;top:auto;bottom:0;padding:14px}}
 #games{max-width:23vw}
 #cluster{max-width:165px;overflow-wrap:anywhere}#study button,#choose{padding:7px}#tools{gap:5px}#tools label{gap:2px}header{flex-wrap:wrap;height:auto;min-height:78px;padding:8px 0}#tree{max-height:205px}#desk.holdingT :is(#lastBanner,#scoreNote,#warning){display:none}#desk.holdingT #info{color:#176454}#weightGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(124px,1fr));gap:6px;margin-bottom:8px}#weightGrid input{width:54px;margin-left:auto}#mixControl input{vertical-align:middle}#policies select{max-width:100%}</style>
-<main><header><svg width="35" height="35" viewBox="0 0 36 36"><rect width="36" height="36" rx="10" fill="#175f51"/><path d="M11 27V9M11 22Q25 22 25 10" fill="none" stroke="white" stroke-width="2"/><g fill="#fff"><circle cx="11" cy="9" r="3"/><circle cx="11" cy="27" r="3"/></g><circle cx="25" cy="10" r="4" fill="#edc581"/></svg><strong>弈枝</strong><small>五子棋沙盘　/　15 × 15</small><button id=tourOpen aria-haspopup="dialog">新手引导</button><button id=guideOpen aria-haspopup="dialog">说明</button><span class=push>棋群</span><select id=games aria-label="切换棋群"></select><select id=demo aria-label="载入示例棋局"><option value="" disabled selected>示例棋局</option><option value="loss">棋群 · 白先必败</option><option value="rush">冲四示例</option><option value="triples">三子棋形</option><option value="layout">九子布局</option><option value="jump">跳二示例</option></select><button id=fresh>新棋局</button></header>
+<main><header><svg width="35" height="35" viewBox="0 0 36 36"><rect width="36" height="36" rx="10" fill="#175f51"/><path d="M11 27V9M11 22Q25 22 25 10" fill="none" stroke="white" stroke-width="2"/><g fill="#fff"><circle cx="11" cy="9" r="3"/><circle cx="11" cy="27" r="3"/></g><circle cx="25" cy="10" r="4" fill="#edc581"/></svg><strong>弈枝</strong><small>五子棋沙盘　/　15 × 15</small><button id=tourOpen aria-haspopup="dialog">新手引导</button><button id=guideOpen aria-haspopup="dialog">说明</button><span class=push>棋群</span><select id=games aria-label="切换棋群"></select><select id=demo aria-label="载入示例棋局"><option value="" disabled selected>示例棋局</option><option value="loss">棋群 · 白先必败</option><option value="weave">交错点阵 · 88 手</option><option value="rush">冲四示例</option><option value="triples">三子棋形</option><option value="layout">九子布局</option><option value="jump">跳二示例</option></select><button id=fresh>新棋局</button></header>
 <section><article id=desk><div class=row id=tools><button><i></i> 黑棋</button><button><i style="background:white"></i> 白棋</button><button>◐ 交替</button><label style="margin:0;font-size:13px" title="只补唯一必堵点，回看和悔棋时暂停"><input type=checkbox id=auto>自动走必</label><label style="margin:0;font-size:13px" title="按下一手棋色试下，统计新增效果。悬停查看明细"><input type=checkbox id=score>评分</label><button class=push id=undo>↶ 悔棋</button><button id=redo>↷ 重做</button></div>
 <div id=boardSpace><canvas width=1280 height=1280 id=board></canvas></div><div id=bar class=row><select id=side aria-label="显示效果"><option selected>双方效果</option><option>仅黑方</option><option>仅白方</option><option>不显示效果</option></select><span id=status></span><small class=push id=next></small></div><div id=messages><div id=lastBanner hidden style="background:#e3f3eb;color:#165c50;padding:5px 9px;border-radius:8px;font-size:13px"><button id=lastExit style="padding:3px 8px;margin-right:8px">退出 ×</button><span id=lastLabel></span></div><div id=warning style="color:#a13924;font-weight:600" role=status></div><div id=scoreNote hidden style="color:#206755;font-size:13px;line-height:1.6"></div><div id=info></div></div></article>
 <article id=library><div class=row><h3 id=cluster>棋群</h3><button id=home class=push>回到起点</button></div>
@@ -1055,10 +1055,28 @@ $('fork').onclick=()=>{let s=prompt('分支名称','分支 '+paths.length);if(s?
 $('branches').onchange=e=>{b=+e.target.value;n=paths[b].length;render()}
 $('side').onchange=render
 $('double').onchange=$('show').onchange=()=>{updateScores();draw()}
+// Position transcribed from the screenshot. Pairs are black/white for replay.
+const weaveMoves=[
+'A15 B15 F15 G15 K15 L15',
+'C14 D14 H14 I14 M14 N14',
+'E13 F13 J13 K13 O13 A13',
+'B12 C12 G12 H12 L12 M12',
+'D11 E11 I11 J11 N11 O11',
+'A10 B10 F10 G10 K10 L10',
+'C9 D9 H9 I9 M9 N9',
+'E8 F8 J8 K8 O8 A8',
+'B7 C7 G7 H7 L7 M7',
+'D6 E6 I6 J6 N6 O6',
+'F5 G5 K5 L5',
+'C4 D4 H4 I4 M4 N4',
+'E3 F3 J3 K3 O3 A3',
+'B2 C2 G2 H2 L2 M2',
+'D1 E1 N1 B5 I1 J1'
+].join(' ').split(' ').map((v,i)=>fromCell(v)*(i%2?-1:1))
 function reset(example){if(example==='loss'){makeGroup(true);return}
-snapshot();game=games.length;games.push({label:(example==='rush'?'冲四示例 ':example==='triples'?'三子棋形 ':example==='layout'?'九子布局 ':example?'跳二示例 ':'棋局 ')+(game+1)})
+snapshot();game=games.length;games.push({label:(example==='weave'?'交错点阵 ':example==='rush'?'冲四示例 ':example==='triples'?'三子棋形 ':example==='layout'?'九子布局 ':example?'跳二示例 ':'棋局 ')+(game+1)})
 paths=[[]];names=['主线'];b=n=0;mode=2;hover=-1;$('side').selectedIndex=0
-const moves=example==='rush'?[154,155,156,109,110,112,49,51,53,-153,-108,-48]:example==='triples'?[154,155,156,109,110,112,49,51,53]:example==='layout'?[110,112,-94,-98,126,-96,140,-124,-154]:example?[111,113]:[]
+const moves=example==='weave'?weaveMoves:example==='rush'?[154,155,156,109,110,112,49,51,53,-153,-108,-48]:example==='triples'?[154,155,156,109,110,112,49,51,53]:example==='layout'?[110,112,-94,-98,126,-96,140,-124,-154]:example?[111,113]:[]
 paths[0]=moves.map(v=>({p:Math.abs(v),k:v<0?2:1,id:Math.random()}))
 n=moves.length;render()
 }
