@@ -18,7 +18,7 @@ body:has(#drawer:not([hidden])) main{margin-right:342px}
 <div id=study hidden><p style="line-height:1.6;margin:10px 0">白先 · 黑有强制胜法<br><small>214 种白方首着各收录一条变化。选择首着后按「下一手」复盘，随时可另走分支。</small></p>
 <div class=row><select id=choose aria-label="白方首着"></select><button id=step>下一手 →</button><button id=end>终局</button></div></div><div class="row divider"><h3>分支图</h3><button class="push on" id=fork>＋ 新建分支</button></div><select id=branches></select><div id=tree></div><details><summary>分支操作与快捷键</summary><small>Ctrl + Alt + Shift + 左键追踪来源<br>点红点棋子只看该手组成的新棋形<br>按住 T 看最后一手激活的原有关系<br>按住 Alt + Shift，左键点选分支下一手<br>点击节点回看，续下自动创建分支</small></details></article>
 <aside><div id=tabs><button data-page=lines>分支</button><button data-page=layers class=chosen>分析</button><button data-page=score>评分</button></div><div id=analytics><div class=row><label><input id=two type=checkbox checked>二 · 连二 / 跳二</label><label><input id=three type=checkbox checked>三 · 含双跳三</label></div><div id=layers></div>
-<label><input type=checkbox checked id=show>◉　后继点<small id=count></small></label><label><input type=checkbox checked id=must>必　必堵点<small id=mustCount></small></label><label><input type=checkbox checked id=rush>冲　冲四点<small id=rushCount></small></label><label><input type=checkbox checked id=double>☰　三三点<small id=dc></small></label><label><input type=checkbox checked id=mixed>☱　三四点<small id=mixedCount></small></label><label style="margin-left:30px">三横杠位置<select class=push id=bars><option>左下角</option><option>居中</option></select></label><div style="border-top:1px solid #e4ebe5;margin-top:14px;padding-top:10px"><small>三三线路高亮</small><div class=row><label><input type=checkbox id=minimal>简洁模式</label><label><input type=checkbox id=tiny>右下角小字</label></div></div><details><summary>判定规则与操作</summary>勾选评分后，右下方数字表示下一手新增的己方效果总分。普通标记计 1 分，二重计 2，三重计 3。黑白后继点重合时显示半透明太极图。双方效果下，黑方标记偏深，白方标记偏浅。单方视图保留原色。三的相邻两子可间隔一格。两端及中间空位为源点。二、三同时开启时，同色同格优先展示三的分析。角标「冲」独立显示，不压掉策应点。三的后继点可用 Ctrl 点击预览对应源点。<br>连二和隔一格的跳二都参与分析。相邻空点（含跳二中间）补子能成活三，才标为原点。其余方向一格为内点、两格为外点，只保留有机会成活三的位置。<br>按当前盘面判断，不限手顺。己方占据策应点后，只考虑与原点或策应子紧邻的后继点，若再补后继点，原点就能在两个方向成活三。活三包括能再补一子形成两端开放四子的连三和跳三。<br>每组活二分别计重，排除与二共线或遇己方棋子的射线。多组重合时同心缩小。左上角「必」按下一手棋色判断，独立于阵营筛选。对手能一步成五、己方不能先赢时提示。多个不同成五点表示无法一手全堵。左下角「冲」表示落子后该组四子只有一个成五点，含被堵一端的棋形。顶横断开的 ☱ 表示三四点，落子后在不同方向同时形成活三和四。三横线表示直接落子可成双活三，颜色对应棋方。按棋形判断，不递归判禁手。同色分开统计，按不同原点计重。二重内点为红色尖橄榄，二重外点为绿色尖橄榄，三重外点为绿色三角形。悬停查看来源。<br>Alt + 左键点击三三点查看有效线路，再点一次收起。Ctrl + 左键点击后继点，预览下在此处后对应的三三点。再次 Ctrl + 左键或 Esc 退出。自动走必只在开启时及手动落子后执行，多个威胁、己方能先赢或已有五连时停止。悔棋与回看不自动补子。交替模式按上一手换色。数字键 1、2、3 切换模式，Ctrl+Z 悔棋。棋局自动保存在当前浏览器。</details></div><div id=grading><button class=on id=scoreSwitch>开启评分</button><div id=policies hidden style="margin-top:9px"><div class=row>
+<label><input type=checkbox checked id=show>◉　后继点<small id=count></small></label><label><input type=checkbox checked id=must>必　必堵点<small id=mustCount></small></label><label><input type=checkbox checked id=rush>冲　冲四点<small id=rushCount></small></label><label><input type=checkbox checked id=openFour>活　活四点<small id=openCount></small></label><label><input type=checkbox checked id=double>☰　三三点<small id=dc></small></label><label><input type=checkbox checked id=mixed>☱　三四点<small id=mixedCount></small></label><label style="margin-left:30px">三横杠位置<select class=push id=bars><option>左下角</option><option>居中</option></select></label><div style="border-top:1px solid #e4ebe5;margin-top:14px;padding-top:10px"><small>三三线路高亮</small><div class=row><label><input type=checkbox id=minimal>简洁模式</label><label><input type=checkbox id=tiny>右下角小字</label></div></div><details><summary>判定规则与操作</summary>勾选评分后，右下方数字表示下一手新增的己方效果总分。普通标记计 1 分，二重计 2，三重计 3。黑白后继点重合时显示半透明太极图。双方效果下，黑方标记偏深，白方标记偏浅。单方视图保留原色。三的相邻两子可间隔一格。两端及中间空位为源点。二、三同时开启时，同色同格优先展示三的分析。角标「冲」独立显示，不压掉策应点。三的后继点可用 Ctrl 点击预览对应源点。<br>连二和隔一格的跳二都参与分析。相邻空点（含跳二中间）补子能成活三，才标为原点。其余方向一格为内点、两格为外点，只保留有机会成活三的位置。<br>按当前盘面判断，不限手顺。己方占据策应点后，只考虑与原点或策应子紧邻的后继点，若再补后继点，原点就能在两个方向成活三。活三包括能再补一子形成两端开放四子的连三和跳三。<br>每组活二分别计重，排除与二共线或遇己方棋子的射线。多组重合时同心缩小。左上角「必」按下一手棋色判断，独立于阵营筛选。对手能一步成五、己方不能先赢时提示。多个不同成五点表示无法一手全堵。左下角「活」表示落子后能形成两头都可成五的活四。「冲」表示落子后该组四子只有一个成五点，含被堵一端的棋形。顶横断开的 ☱ 表示三四点，落子后在不同方向同时形成活三和四。三横线表示直接落子可成双活三，颜色对应棋方。按棋形判断，不递归判禁手。同色分开统计，按不同原点计重。二重内点为红色尖橄榄，二重外点为绿色尖橄榄，三重外点为绿色三角形。悬停查看来源。<br>Alt + 左键点击三三点查看有效线路，再点一次收起。Ctrl + 左键点击后继点，预览下在此处后对应的三三点。再次 Ctrl + 左键或 Esc 退出。自动走必只在开启时及手动落子后执行，多个威胁、己方能先赢或已有五连时停止。悔棋与回看不自动补子。交替模式按上一手换色。数字键 1、2、3 切换模式，Ctrl+Z 悔棋。棋局自动保存在当前浏览器。</details></div><div id=grading><button class=on id=scoreSwitch>开启评分</button><div id=policies hidden style="margin-top:9px"><div class=row>
 <select id=policy aria-label="评分策略"><option>原始点权</option><option>净增点权</option><option>新生棋形</option><option>激活潜力</option><option>战术加权</option><option>防守价值</option><option>攻防综合</option><option>自定义权重</option><option>二阶 · 第二高分</option><option>二阶 · 前两名平均</option></select>
 <label style="margin:0">胜负优先<select id=guard><option>关闭</option><option selected>基础防败</option><option>深度防败</option></select></label>
 <small id=policyNote>只计本手直接新增的效果，按重数加分。</small></div>
@@ -114,6 +114,10 @@ if(!mixedPoints.has(p))mixedPoints.set(p,[])
 const note=axisNames[a]+'活三 · '+axisNames[d]+(wins.size===1?'冲四':'活四')
 mixedPoints.get(p).push([k,note,[[a,pair],[d,stones]]])
 add(p,10,[...pair,...stones],[],note)
+}
+if(!scoreSide&&!isolate&&$('three').checked&&wins.size===2){
+add(p,11,stones,[],axisNames[d]+' · 成五点 '+[...wins].map(coord).join('、'))
+effects[p].at(-1).ends=[...wins]
 }
 if(!$('three').checked||wins.size!==1)continue
 add(p,7,stones,[],axisNames[d]+' · 成五点 '+coord([...wins][0]),[...wins][0])
@@ -231,7 +235,7 @@ $('mustCount').textContent=blocks.size
 $('warning').textContent=won?' 黑白'[won]+'方已成五':plainBoard()||!$('must').checked||!blocks.size?'':blocks.size===1?'必堵 '+cells+' · '+' 黑白'[opponent]+'方下一手可成五':'无法一手全堵 · '+' 黑白'[opponent]+'方可在 '+cells+' 成五'
 }
 function cellEffects(p){return [...(!lastView&&$('must').checked?blocks.get(p)||[]:[]),...effects[p]]}
-function titleOf(e){if(e.i===10)return ' 黑白'[e.k]+'方 · 三四点';if(e.i===9)return ' 黑白'[e.k]+'方 · '+(blocks.size===1?'必堵点':'成五威胁')
+function titleOf(e){if(e.i===11)return " 黑白"[e.k]+"方 · 活四点";if(e.i===10)return ' 黑白'[e.k]+'方 · 三四点';if(e.i===9)return ' 黑白'[e.k]+'方 · '+(blocks.size===1?'必堵点':'成五威胁')
 return ' 黑白'[e.k]+'方 · '+(e.i===6?'':e.level===3?'三 · ':'二 · ')+(settings[e.i]?.[0]||['后继点','三三点','冲四点'][e.i-5])}
 let detail=null
 function traceThree(p){
@@ -245,7 +249,7 @@ selected=-1;focusItem=null;$('drawer').hidden=true;draw()
 }
 try{$('bars').selectedIndex=localStorage.yizhiBars==='1'?1:0}catch{}
 $('bars').onchange=()=>{try{localStorage.yizhiBars=$('bars').selectedIndex}catch{}draw()}
-for(const id of ['two','three','rush','must','mixed']){
+for(const id of ['two','three','rush','must','mixed','openFour']){
 try{$(id).checked=localStorage.getItem('yizhi-'+id)!=='0'}catch{}
 $(id).onchange=()=>{try{localStorage.setItem('yizhi-'+id,+$(id).checked)}catch{}render()}
 }
@@ -327,7 +331,7 @@ if(plainBoard())return
 peek=false
 if(p>=0&&pos[p]){if(paths[b][n-1]?.p===p)toggleLast();else draw();return}
 if(p<0||p===selected&&focusItem&&$('drawer').hidden){inspect(-1);return}
-const items=cellEffects(p).filter(e=>settings[e.i]?settings[e.i][3]:e.i===9||$(({5:'show',6:'double',7:'rush',10:'mixed'})[e.i]).checked)
+const items=cellEffects(p).filter(e=>settings[e.i]?settings[e.i][3]:e.i===9||$(({5:'show',6:'double',7:'rush',10:'mixed',11:'openFour'})[e.i]).checked)
 if(items.length!==1){inspect(p,items);return}
 preview=detail=null;selected=p;focusItem=items[0];$('drawer').hidden=true;draw()
 }
@@ -446,7 +450,7 @@ const hints=[
 ]
 function scoreEnabled(i){
 if(i>10)return $('three').checked
-return settings[i]?settings[i][3]:$(({5:'show',6:'double',7:'rush',10:'mixed'})[i]).checked
+return settings[i]?settings[i][3]:$(({5:'show',6:'double',7:'rush',10:'mixed',11:'openFour'})[i]).checked
 }
 function scanScore(move,k){
 const old=[points,effects,success,doubles,mixedPoints]
@@ -842,7 +846,7 @@ for(const k of [1,2]){
 if($('double').checked&&doubles.get(p)?.some(v=>v[0]===k))entries.push([k,false])
 if($('mixed').checked&&mixedPoints.get(p)?.some(v=>v[0]===k))entries.push([k,true])
 }
-const center=$('bars').selectedIndex===1||($('rush').checked&&effects[p].some(e=>e.i===7))
+const center=$('bars').selectedIndex===1||effects[p].some(e=>e.i===7&&$('rush').checked||e.i===11&&$('openFour').checked)
 entries.forEach(([k,broken],j)=>{
 const x=80+p%15*80+(entries.length>1?(j%2?19:-19):center?0:-23)
 const y=80+Math.floor(p/15)*80+(entries.length>2?(j<2?-17:17):entries.length===2?0:center?0:24)
@@ -858,15 +862,16 @@ g.restore()
 })
 }
 }
-if($('rush').checked&&!(detail&&$('minimal').checked)){
+if(($('rush').checked||$('openFour').checked)&&!(detail&&$('minimal').checked)){
 effects.forEach((list,p)=>{
-const sides=[...new Set(list.filter(e=>e.i===7).map(e=>e.k))]
-sides.forEach((k,j)=>{
-const x=80+p%15*80+(j?24:-24),y=80+Math.floor(p/15)*80+24
-g.save();g.font='bold 23px "Microsoft YaHei",sans-serif';g.globalAlpha=.74
+const labels=[...new Map(list.filter(e=>e.i===7&&$('rush').checked||e.i===11&&$('openFour').checked).map(e=>[e.k+'-'+e.i,e])).values()]
+labels.forEach(({k,i},j)=>{
+const mark=i===11?'活':'冲'
+const x=80+p%15*80+(j%2?($('score').checked?0:24):-24),y=80+Math.floor(p/15)*80+(j>=2?-24:24)
+g.save();g.font='bold '+(labels.length>1?19:23)+'px "Microsoft YaHei",sans-serif';g.globalAlpha=.78
 g.lineJoin='round';g.lineWidth=3;g.strokeStyle=k===1?'#ffedc8':'#593821'
 g.fillStyle=k===1?'#251b14':'#fff'
-g.strokeText('冲',x,y);g.fillText('冲',x,y);g.restore()
+g.strokeText(mark,x,y);g.fillText(mark,x,y);g.restore()
 })
 })
 }
@@ -897,11 +902,13 @@ else{
 const base=i===5?stones.slice(0,-1):stones
 const row=[...base,...origins]
 if(!origins.length)row.push(selected)
+if(focusItem.ends)row.push(...focusItem.ends)
 if(win>=0)row.push(win)
 link(Math.min(...row),Math.max(...row))
 for(const o of origins)link(o,selected,true)
 if(i===5)link(origins[0],stones.at(-1),true)
 }
+if(focusItem.ends)focusItem.ends.forEach(v=>ring(v,'#bd6922',26))
 if(win>=0)ring(win,'#bd6922',26)
 focusItem.stones.forEach(p=>ring(p,'#00aa92',37))
 focusItem.origins.forEach(p=>ring(p,'#7145bb',30))
@@ -990,7 +997,7 @@ row.firstChild.onchange=e=>{settings[i][3]=e.target.checked;updateScores();draw(
 if(!i){let sel=row.querySelector('select');sel.selectedIndex=shape;sel.onchange=()=>{shape=sel.selectedIndex;settings[0][1]='○□◇×'[shape];render()};row.lastChild.oninput=e=>{settings[0][2]=row.children[1].style.color=e.target.value;draw();save()}}
 $('layers').append(row)
 })
-$('rush').disabled=!$('three').checked;$('rushCount').textContent=effects.filter(l=>l.some(e=>e.i===7)).length;$('mixedCount').textContent=mixedPoints.size;$('dc').textContent=doubles.size;$('count').textContent=success.size;updateScores();draw();save()
+$('openFour').disabled=!$('three').checked;$('openCount').textContent=effects.filter(l=>l.some(e=>e.i===11)).length;$('rush').disabled=!$('three').checked;$('rushCount').textContent=effects.filter(l=>l.some(e=>e.i===7)).length;$('mixedCount').textContent=mixedPoints.size;$('dc').textContent=doubles.size;$('count').textContent=success.size;updateScores();draw();save()
 }
 function save(){snapshot();try{localStorage.yizhiGames=JSON.stringify({games,game});localStorage.yizhi1=JSON.stringify({paths,names,b,n,mode,settings,shape})}catch{}}
 function branch(name){paths.push(paths[b].slice(0,n));names.push(name);b=paths.length-1}
@@ -1221,6 +1228,7 @@ const list=[
 ['策应关系','☯','双方后继点重合','同一空位同时是黑方和白方的后继点时，显示半透明太极图。','B5 C4 D5','E5 F5 F7','D6y','D6 对双方都有策应价值。选择双方效果并打开后继点图层即可看到太极。Shift 点击格点可分别查看黑白来源，切到单方时恢复渐变圆。'],
 ['策应关系','◎','同心重叠与图层','多份独立效果重合时，后画的标记向内缩小。','D5 F5 D7 F7','','D6r D6z','D5、F5 和 D7、F7 两组跳二分别在 D6 形成二重内点。二、三同色同格时优先展示三的分析。冲、必和三三角标独立显示。用 Shift＋左键查看各项来源。'],
 ['战术标记','☰','三三点','落一子，同时在至少两个方向形成活三。','D5 F5 E4 E6','','E5b','黑落 E5 后，横向 D5–E5–F5、纵向 E4–E5–E6 均为活三。三横杠可放在左下角或居中。Alt＋左键查看线路。'],
+['战术标记','活','活四点','在此处落子后，同一组四子两端都能成五。','D5 E5 F5','','C5h G5h','黑棋下在 C5 后，可以从 B5 或 G5 成五。下在 G5 后，则可以从 C5 或 H5 成五。Shift 点击标记能查看两个成五点。'],
 ['战术标记','冲','冲四点','落子后，该组四子只剩一个成五点。','C5 D5 E5','B5','F5c G5w','黑落 F5 后，B5 已被白棋堵住，只有 G5 能让这条线成五。左下角的「冲」与其他效果可同时显示。'],
 ['战术标记','必','必堵点','对方下一手能成五，己方不能先赢，且只有一个位置要堵。','B5','C5 D5 E5 G5','F5m','轮到黑棋。白棋只差 F5 即可成五，黑必须堵 F5。自动走必只补唯一必堵点，回看和悔棋不会自动补子。'],
 ['战术标记','危','多个成五点','对方有多个不同的成五点，无法一手全堵。','','C5 D5 E5 F5','B5v G5v','轮到黑棋。即使堵住 B5，白方仍可下 G5 成五。自动走必会停下，让你查看全部威胁。'],
@@ -1241,14 +1249,14 @@ for(let i=1;i<=9;i++){
 const t=36*i
 svg+='<path stroke="#946c3c" stroke-width=".9" d="M36 '+t+'H324 M'+t+' 36V324"/><g fill="#684723" font-size="12" text-anchor="middle"><text x="'+t+'" y="21">'+String.fromCharCode(64+i)+'</text><text x="16" y="'+(t+4)+'">'+(10-i)+'</text></g>'
 }
-const symbols={y:'☯',o:'○',i:'●',x:'＋',t:'▲',b:'☰',q:'☱',c:'冲',m:'必',v:'危',w:'○',a:'○',l:'●'}
+const symbols={y:'☯',o:'○',i:'●',x:'＋',t:'▲',b:'☰',q:'☱',c:'冲',h:'活',m:'必',v:'危',w:'○',a:'○',l:'●'}
 const palette={o:'#c03929',i:'#165caa',x:'#087253',t:'#087253',w:'#b75a14',a:'#078975',l:'#ed6441',m:'#fff',v:'#fff'}
 for(const [cells,type] of [[black,'B'],[white,'W'],[markers,'']])for(const cell of cells.split(' ').filter(Boolean)){
 const code=type||cell[2]
 svg+='<g transform="translate('+((cell.charCodeAt(0)-64)*36)+' '+((10-Number(cell[1]))*36)+')">'
 if('BWsp'.includes(code))svg+='<circle r="15" fill="'+(code==='W'?'#fff':'#192122')+'" opacity="'+(code==='s'?.2:code==='p'?.6:1)+'" stroke="'+(code==='p'?'#168771':'#463a3022')+'" stroke-width="2" stroke-dasharray="'+(code==='p'?'4 3':'none')+'"/>'
 else if('rgz'.includes(code))svg+='<path d="M0 -13Q14 0 0 13Q-14 0 0 -13" transform="scale('+(code==='z'?.58:1)+')" fill="'+(code==='g'?'#00813e':'#da2426')+'" stroke="#ffe1bc" opacity=".83"/>'
-else svg+='<text text-anchor="middle" dominant-baseline="central" font-weight="bold" font-size="'+(code==='a'?36:code==='l'?10:'imvc'.includes(code)?14:25)+'" x="'+('mvc'.includes(code)?-10:0)+'" y="'+('mv'.includes(code)?-10:code==='c'?10:0)+'" fill="'+(palette[code]||'#142d2b')+'" stroke="'+('mv'.includes(code)?'#834522':'none')+'" paint-order="stroke" stroke-width="2">'+symbols[code]+'</text>'
+else svg+='<text text-anchor="middle" dominant-baseline="central" font-weight="bold" font-size="'+(code==='a'?36:code==='l'?10:'imvch'.includes(code)?14:25)+'" x="'+('mvch'.includes(code)?-10:0)+'" y="'+('mv'.includes(code)?-10:'ch'.includes(code)?10:0)+'" fill="'+(palette[code]||'#142d2b')+'" stroke="'+('mv'.includes(code)?'#834522':'none')+'" paint-order="stroke" stroke-width="2">'+symbols[code]+'</text>'
 svg+='</g>'
 }
 el('mini').innerHTML=svg;el('mini').setAttribute('aria-label',name+' 示例')
