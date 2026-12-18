@@ -1,0 +1,1398 @@
+<!doctype html><html lang=zh-CN><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>弈枝 · 五子棋沙盘</title>
+<style>
+*{box-sizing:border-box}body{background:#f1f3ee;color:#203731;margin:0;font:14px system-ui,"Microsoft YaHei"}main{max-width:1120px;margin:auto;padding:0 22px}header,.row,label{display:flex;align-items:center;gap:9px}header{height:80px}strong{font-size:22px;letter-spacing:2px}small,#info{color:#64756e;font-size:13px}.push{margin-left:auto}button,select{background:white;border:1px solid #dde3dc;color:inherit;border-radius:9px;padding:8px 12px;font:inherit;cursor:pointer}button:hover,select:hover{border-color:#22846e}button:disabled{opacity:.4;cursor:default}.on{background:#175f51;color:white;border-color:#175f51}section{display:grid;grid-template-columns:minmax(0,1fr) 332px;gap:20px}article{background:#fff;border-radius:18px;padding:18px;box-shadow:0 2px 6px #18362a09;border:1px solid #e3e7df}canvas{width:100%;display:block;border-radius:12px;margin:14px 0;cursor:crosshair;touch-action:manipulation;background:linear-gradient(125deg,#efd09a,#e7b97a)}#desk{align-self:start;max-width:min(100%,calc(100vh - 132px));width:100%;justify-self:center}aside{display:flex;flex-direction:column;gap:14px;min-width:0}h3{font-size:16px;margin:0}label{margin-top:11px}input{accent-color:#175f51;cursor:pointer}input[type=color]{width:29px;height:26px;border:0;background:none;padding:0}label b{font-size:18px;width:20px;text-align:center}label small{margin-left:auto}summary{cursor:pointer;color:#52685f}details{margin-top:14px;font-size:13px;line-height:1.8}#tree{overflow:auto;max-height:260px;margin-top:10px}#branches{width:100%;margin-top:13px}#tree button{display:flex;align-items:center;border:none;white-space:nowrap;width:100%;height:36px;padding:0 6px;gap:7px}#tree button:hover,.here{background:#e5f3ed;color:#105949}svg{flex:none}#info{min-height:22px;overflow-wrap:anywhere}.row{flex-wrap:wrap}i{display:inline-block;width:14px;height:14px;border-radius:50%;background:#202424;vertical-align:-2px;box-shadow:0 0 0 1px #9998}#tools button{padding:8px 10px}#status{color:#176454;font-weight:600} @media(max-width:820px){section{grid-template-columns:100%}main{padding:0 10px 20px}#desk{max-width:none}article{padding:12px}header{height:65px}header small{display:none}}
+
+#drawer{position:fixed;right:0;top:0;height:100dvh;width:min(342px,100vw);overflow:auto;background:#fff;padding:22px;box-shadow:-10px 0 40px #10272022;z-index:3}
+#list button{width:100%;text-align:left;margin-top:10px;line-height:1.8}
+#list div{font-size:12px;opacity:.85}
+#drawer p{font-size:13px;color:#536962}
+body:has(#drawer:not([hidden])) main{margin-right:342px}
+@media(max-width:1130px){body:has(#drawer:not([hidden])) main{margin:auto;padding-bottom:36vh}#drawer{width:100%;height:34vh;top:auto;bottom:0;padding:14px}}
+#games{max-width:23vw}
+#cluster{max-width:165px;overflow-wrap:anywhere}#study button,#choose{padding:7px}#tools{gap:5px}#tools label{gap:2px}header{flex-wrap:wrap;height:auto;min-height:78px;padding:8px 0}#tree{max-height:205px}#desk.holdingT :is(#lastBanner,#scoreNote,#warning){display:none}#desk.holdingT #info{color:#176454}#weightGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(124px,1fr));gap:6px;margin-bottom:8px}#weightGrid input{width:54px;margin-left:auto}#mixControl input{vertical-align:middle}#policies select{max-width:100%}</style>
+<main><header><svg width="35" height="35" viewBox="0 0 36 36"><rect width="36" height="36" rx="10" fill="#175f51"/><path d="M11 27V9M11 22Q25 22 25 10" fill="none" stroke="white" stroke-width="2"/><g fill="#fff"><circle cx="11" cy="9" r="3"/><circle cx="11" cy="27" r="3"/></g><circle cx="25" cy="10" r="4" fill="#edc581"/></svg><strong>弈枝</strong><small>五子棋沙盘　/　15 × 15</small><button id=tourOpen aria-haspopup="dialog">新手引导</button><button id=guideOpen aria-haspopup="dialog">说明</button><span class=push>棋群</span><select id=games aria-label="切换棋群"></select><select id=demo aria-label="载入示例棋局"><option value="" disabled selected>示例棋局</option><option value="loss">棋群 · 白先必败</option><option value="rush">冲四示例</option><option value="triples">三子棋形</option><option value="layout">九子布局</option><option value="jump">跳二示例</option></select><button id=fresh>新棋局</button></header>
+<section><article id=desk><div class=row id=tools><button><i></i> 黑棋</button><button><i style="background:white"></i> 白棋</button><button>◐ 交替</button><label style="margin:0;font-size:13px" title="只补唯一必堵点，回看和悔棋时暂停"><input type=checkbox id=auto>自动走必</label><label style="margin:0;font-size:13px" title="按下一手棋色试下，统计新增效果。悬停查看明细"><input type=checkbox id=score>评分</label><button class=push id=undo>↶ 悔棋</button><button id=redo>↷ 重做</button></div>
+<div id=boardSpace><canvas width=1280 height=1280 id=board></canvas></div><div id=bar class=row><select id=side aria-label="显示效果"><option selected>双方效果</option><option>仅黑方</option><option>仅白方</option><option>不显示效果</option></select><span id=status></span><small class=push id=next></small></div><div id=messages><div id=lastBanner hidden style="background:#e3f3eb;color:#165c50;padding:5px 9px;border-radius:8px;font-size:13px"><button id=lastExit style="padding:3px 8px;margin-right:8px">退出 ×</button><span id=lastLabel></span></div><div id=warning style="color:#a13924;font-weight:600" role=status></div><div id=scoreNote hidden style="color:#206755;font-size:13px;line-height:1.6"></div><div id=info></div></div></article>
+<article id=library><div class=row><h3 id=cluster>棋群</h3><button id=home class=push>回到起点</button></div>
+<div class=row style="margin-top:8px"><button id=copy>从此局面建棋群</button><button id=rename>改名</button></div>
+<div id=study hidden><p style="line-height:1.6;margin:10px 0">白先 · 黑有强制胜法<br><small>214 种白方首着各收录一条变化。选择首着后按「下一手」复盘，随时可另走分支。</small></p>
+<div class=row><select id=choose aria-label="白方首着"></select><button id=step>下一手 →</button><button id=end>终局</button></div></div><div class="row divider"><h3>分支图</h3><button class="push on" id=fork>＋ 新建分支</button></div><select id=branches></select><div id=tree></div><details><summary>分支操作与快捷键</summary><small>Ctrl + Alt + Shift + 左键追踪来源<br>点红点棋子只看该手组成的新棋形<br>按住 T 看最后一手激活的原有关系<br>按住 Alt + Shift，左键点选分支下一手<br>点击节点回看，续下自动创建分支</small></details></article>
+<aside><div id=tabs><button data-page=lines>分支</button><button data-page=layers class=chosen>分析</button><button data-page=score>评分</button></div><div id=analytics><div class=row><label><input id=two type=checkbox checked>二 · 连二 / 跳二</label><label><input id=three type=checkbox checked>三 · 含双跳三</label></div><div id=layers></div>
+<label><input type=checkbox checked id=show>◉　后继点<small id=count></small></label><label><input type=checkbox checked id=must>必　必堵点<small id=mustCount></small></label><label><input type=checkbox checked id=rush>冲　冲四点<small id=rushCount></small></label><label><input type=checkbox checked id=double>☰　三三点<small id=dc></small></label><label><input type=checkbox checked id=mixed>☱　三四点<small id=mixedCount></small></label><label style="margin-left:30px">三横杠位置<select class=push id=bars><option>左下角</option><option>居中</option></select></label><div style="border-top:1px solid #e4ebe5;margin-top:14px;padding-top:10px"><small>三三线路高亮</small><div class=row><label><input type=checkbox id=minimal>简洁模式</label><label><input type=checkbox id=tiny>右下角小字</label></div></div><details><summary>判定规则与操作</summary>勾选评分后，右下方数字表示下一手新增的己方效果总分。普通标记计 1 分，二重计 2，三重计 3。黑白后继点重合时显示半透明太极图。双方效果下，黑方标记偏深，白方标记偏浅。单方视图保留原色。三的相邻两子可间隔一格。两端及中间空位为源点。二、三同时开启时，同色同格优先展示三的分析。角标「冲」独立显示，不压掉策应点。三的后继点可用 Ctrl 点击预览对应源点。<br>连二和隔一格的跳二都参与分析。相邻空点（含跳二中间）补子能成活三，才标为原点。其余方向一格为内点、两格为外点，只保留有机会成活三的位置。<br>按当前盘面判断，不限手顺。己方占据策应点后，只考虑与原点或策应子紧邻的后继点，若再补后继点，原点就能在两个方向成活三。活三包括能再补一子形成两端开放四子的连三和跳三。<br>每组活二分别计重，排除与二共线或遇己方棋子的射线。多组重合时同心缩小。左上角「必」按下一手棋色判断，独立于阵营筛选。对手能一步成五、己方不能先赢时提示。多个不同成五点表示无法一手全堵。左下角「冲」表示落子后该组四子只有一个成五点，含被堵一端的棋形。顶横断开的 ☱ 表示三四点，落子后在不同方向同时形成活三和四。三横线表示直接落子可成双活三，颜色对应棋方。按棋形判断，不递归判禁手。同色分开统计，按不同原点计重。二重内点为红色尖橄榄，二重外点为绿色尖橄榄，三重外点为绿色三角形。悬停查看来源。<br>Alt + 左键点击三三点查看有效线路，再点一次收起。Ctrl + 左键点击后继点，预览下在此处后对应的三三点。再次 Ctrl + 左键或 Esc 退出。自动走必只在开启时及手动落子后执行，多个威胁、己方能先赢或已有五连时停止。悔棋与回看不自动补子。交替模式按上一手换色。数字键 1、2、3 切换模式，Ctrl+Z 悔棋。棋局自动保存在当前浏览器。</details></div><div id=grading><button class=on id=scoreSwitch>开启评分</button><div id=policies hidden style="margin-top:9px"><div class=row>
+<select id=policy aria-label="评分策略"><option>原始点权</option><option>净增点权</option><option>新生棋形</option><option>激活潜力</option><option>战术加权</option><option>防守价值</option><option>攻防综合</option><option>自定义权重</option><option>二阶 · 第二高分</option><option>二阶 · 前两名平均</option></select>
+<label style="margin:0">胜负优先<select id=guard><option>关闭</option><option selected>基础防败</option><option>深度防败</option></select></label>
+<small id=policyNote>只计本手直接新增的效果，按重数加分。</small></div>
+<div id=mixControl hidden>防守系数 <input id=lambda type=range min=0 max=2 step=0.1 value=1> <span id=lambdaValue>1</span></div>
+<details id=weightBox hidden><summary>查看权重 · 在自定义策略中编辑</summary><div id=weightGrid></div><button id=resetWeights>恢复默认权重</button></details></div>
+<p id=gradeHint>开启后，每个空点右下方会显示下一手的试算分数。将鼠标移到格点上查看明细。</p></div></aside></section></main>
+<div id=drawer hidden><div class=row><h3 id=cell></h3><button class=push id=close>关闭 ×</button></div><p>选择效果查看来源。青圈标出棋子，紫圈标出源点，橙圈标出成五点。</p><div id=list></div></div><script>
+const $=id=>document.getElementById(id),c=$('board'),g=c.getContext('2d'),coord=p=>'ABCDEFGHIJKLMNO'[p%15]+(15-Math.floor(p/15)),colors=['#167464','#9464be','#2775b8','#d17428','#ba4163']
+let paths=[[]],names=['主线'],b=0,n=0,mode=2,hover=-1,shape=0,settings=[['标准源点','○','#bb302a'],['内策应点','●','#075da3'],['二重内策应点','⬮','#da2426'],['外策应点','＋','#187359'],['三重外策应点','▲','#00813e']].map(a=>[...a,true])
+try{let s=JSON.parse(localStorage.yizhi1);if(s)({paths,names,b,n,mode,settings,shape}=s)}catch{}
+settings[8]??=['二重外策应点','⬮','#00813e',true]
+let games=[],game=0
+try{let data=JSON.parse(localStorage.yizhiGames);if(data){games=data.games;game=data.game;({paths,names,b,n,mode}=games[game])}}catch{}
+mode=2
+function snapshot(){games[game]={...games[game],paths,names,b,n,mode,label:games[game]?.label||'棋局 '+(game+1)}}
+$('games').onchange=e=>{snapshot();game=+e.target.value;({paths,names,b,n,mode}=games[game]);render()}
+$('close').onclick=()=>inspect(-1)
+let pos,points,turn,success,doubles
+const axes=[[1,0],[0,1],[1,1],[1,-1]],axisNames=['横','竖','↘','↗']
+function shift(p,d,t){
+const [a,b]=axes[d],x=p%15+a*t,y=Math.floor(p/15)+b*t
+return x<0||x>=15||y<0||y>=15?-1:y*15+x
+}
+// Six cells: two open ends and a four-cell span that can become an open four.
+const windows=[]
+for(let d=0;d<4;d++)for(let p=0;p<225;p++){
+const line=Array.from({length:6},(_,i)=>shift(p,d,i))
+if(line[5]>=0)windows.push({d,line})
+}
+let mixedPoints,effects,selected=-1,focusItem=null
+let lastView=null
+function toggleLast(){
+lastView=lastView?null:paths[b][n-1]
+hover=-1;render()
+}
+$('lastExit').onclick=()=>{if(lastView)toggleLast()}
+function analyze(simulating=false,scoreSide=0,raw=false){
+const isolate=simulating?null:lastView
+points=Array.from({length:225},()=>[])
+effects=points.map(()=>[])
+success=new Map;doubles=new Map;mixedPoints=new Map
+for(let k of [1,2]){
+if(scoreSide?scoreSide!==3&&k!==scoreSide:lastView?lastView.k!==k:($('side').selectedIndex && $('side').selectedIndex!==k))continue
+let level=2
+const groups=new Map,threes=points.map(()=>new Map)
+function add(p,i,stones,origins=[],note='',win=-1){
+effects[p].push({i,k,stones,origins,note,level,win})
+
+}
+for(const {d,line} of windows){
+if(pos[line[0]]||pos[line[5]])continue
+const span=line.slice(1,5),stones=span.filter(p=>pos[p]===k)
+if(stones.length!==2||span.some(p=>pos[p]===3-k))continue
+const [a,z]=stones
+for(const o of span)if(!pos[o]){
+threes[o].set(d,stones)
+if(span.indexOf(z)-span.indexOf(a)>2||!stones.some(p=>Math.abs(span.indexOf(p)-span.indexOf(o))===1))continue
+const key=a*225+z
+if(!groups.has(key))groups.set(key,{d,stones,origins:new Set})
+groups.get(key).origins.add(o)
+}
+}
+{
+// Group all five-cell windows by the same four stones after the move.
+const threats=new Map()
+for(let d=0;d<4;d++)for(let a=0;a<225;a++){
+if(shift(a,d,4)<0)continue
+const line=Array.from({length:5},(_,j)=>shift(a,d,j))
+if(line.some(v=>pos[v]===3-k))continue
+const stones=line.filter(v=>pos[v]===k)
+if(stones.length!==3)continue
+for(const p of line)if(!pos[p]){
+const id=[p,...stones].join()
+if(!threats.has(id))threats.set(id,{p,stones,d,wins:new Set})
+threats.get(id).wins.add(line.find(v=>v!==p&&!pos[v]))
+}
+}
+level=3
+if(scoreSide===3){
+const fours=new Map()
+for(const entry of threats.values()){
+const {p,d,wins,stones}=entry
+if(wins.size>1)add(p,11,stones)
+if(!fours.has(p))fours.set(p,[])
+fours.get(p).push(entry)
+}
+for(const [p,lines] of fours)if(lines.length>1&&new Set(lines.flatMap(e=>[...e.wins])).size>1)add(p,12,lines.flatMap(e=>e.stones))
+}
+for(const {p,stones,d,wins} of threats.values()){
+if(isolate)continue
+for(const [a,pair] of threes[p])if(a!==d){
+if(!mixedPoints.has(p))mixedPoints.set(p,[])
+const note=axisNames[a]+'活三 · '+axisNames[d]+(wins.size===1?'冲四':'活四')
+mixedPoints.get(p).push([k,note,[[a,pair],[d,stones]]])
+add(p,10,[...pair,...stones],[],note)
+}
+if(!$('three').checked||wins.size!==1)continue
+add(p,7,stones,[],axisNames[d]+' · 成五点 '+coord([...wins][0]),[...wins][0])
+}
+level=2
+}
+if(!$('two').checked)groups.clear()
+if($('three').checked){
+pos.forEach((v,a)=>{
+if(v!==k)return
+for(let d=0;d<4;d++){
+const steps=[0]
+for(let t=1;t<=4&&steps.length<3;t++){
+const p=shift(a,d,t)
+if(p<0||pos[p]===3-k||t-steps.at(-1)>2)break
+if(pos[p]===k)steps.push(t)
+}
+if(steps.length!==3)continue
+const last=steps[2],left=shift(a,d,-1),right=shift(a,d,last+1)
+if(left<0||right<0||pos[left]||pos[right])continue
+const stones=steps.map(t=>shift(a,d,t)),origins=new Set([left,right])
+for(let t=1;t<last;t++)if(!steps.includes(t))origins.add(shift(a,d,t))
+groups.set('T'+d+'-'+a,{d,stones,origins})
+}
+})
+}
+if(!isolate&&$('two').checked)threes.forEach((ds,p)=>{if(ds.size>=2){
+if(!doubles.has(p))doubles.set(p,[])
+const note=[...ds.keys()].map(d=>axisNames[d]).join('、')
+doubles.get(p).push([k,note,[...ds]])
+add(p,6,[...ds.values()].flat(),[],note)
+}})
+for(const {d:base,stones,origins} of groups.values()){
+if(isolate&&!stones.includes(isolate.p))continue
+level=stones.length
+const hits=new Map,seen=new Set
+for(const o of origins){
+add(o,0,stones,[],level===3?['连三','跳三','双跳三'][origins.size-2]:'')
+for(let d=0;d<4;d++)if(d!==base){
+for(let sign of [-1,1]){
+let first=-1
+for(let r=1;r<15;r++){
+const v=shift(o,d,r*sign)
+if(v<0||pos[v]===3-k)break
+if(pos[v]===k){first=v;break}
+}
+for(let t=1;t<=2;t++){
+const p=shift(o,d,t*sign)
+if(p<0||pos[p]===3-k||first>=0&&p!==first)continue
+if(t===2&&pos[shift(o,d,sign)])break
+for(let start=-3;start<=0;start++){
+const line=Array.from({length:6},(_,i)=>shift(o,d,start+i-1))
+if(line.includes(-1)||pos[line[0]]||pos[line[5]])continue
+const span=line.slice(1,5)
+if(!span.includes(p)||span.some(v=>v!==p&&pos[v]))continue
+if(!pos[p]){
+const id=p*3+t
+if(!hits.has(id))hits.set(id,new Set)
+hits.get(id).add(o);continue
+}
+
+for(const q of span)if(q!==o&&q!==p){
+// Extend the occupied support and origin only at their neighboring cells.
+if(Math.min(Math.abs(span.indexOf(q)-span.indexOf(o)),Math.abs(span.indexOf(q)-span.indexOf(p)))!==1)continue
+const id=[q,p,o].join()
+if(seen.has(id))continue
+seen.add(id)
+add(q,5,[...stones,p],[o],'策应子 '+coord(p))
+}
+}
+}
+}
+}
+}
+for(const [id,set] of hits){
+const p=Math.floor(id/3),t=id%3
+const i=t===1?(set.size===2?2:1):(set.size===3?4:set.size===2?8:3)
+if(i===1||i===3){for(const v of set)add(p,i,stones,[v])}
+else add(p,i,stones,[...set])
+}
+}
+}
+if(raw)return effects
+effects.forEach((list,p)=>{
+const higher=new Set(list.filter(e=>e.level===3&&e.i!==7&&e.i!==10&&e.i<11).map(e=>e.k))
+effects[p]=list.filter(e=>e.i===6||e.level===3||!higher.has(e.k))
+points[p]=effects[p].filter(e=>e.i<5||e.i===8).map(e=>[e.i,e.k,(e.origins.length?e.origins:e.stones).map(coord)])
+for(const e of effects[p])if(e.i===5){
+if(!success.has(p))success.set(p,new Map)
+const m=success.get(p)
+if(!m.has(e.k))m.set(e.k,new Set)
+m.get(e.k).add(coord(e.stones.at(-1))+' → '+coord(e.origins[0]))
+}
+})
+}
+let blocks=new Map()
+function defense(){
+blocks=new Map()
+let won=0,canWin=false
+const opponent=3-turn
+for(let a=0;a<225;a++)for(let d=0;d<4;d++){
+if(shift(a,d,4)<0)continue
+const line=Array.from({length:5},(_,t)=>shift(a,d,t))
+const stones=line.filter(v=>pos[v])
+if(stones.length<4||stones.some(v=>pos[v]!==pos[stones[0]]))continue
+if(stones.length===5){won=pos[stones[0]];continue}
+if(pos[stones[0]]===turn){canWin=true;continue}
+const p=line.find(v=>!pos[v])
+if(!blocks.has(p))blocks.set(p,[])
+blocks.get(p).push({k:opponent,i:9,stones,origins:[],note:axisNames[d]+'向成五'})
+}
+if(won||canWin)blocks.clear()
+const cells=[...blocks.keys()].map(coord).join('、')
+$('mustCount').textContent=blocks.size
+$('warning').textContent=won?' 黑白'[won]+'方已成五':plainBoard()||!$('must').checked||!blocks.size?'':blocks.size===1?'必堵 '+cells+' · '+' 黑白'[opponent]+'方下一手可成五':'无法一手全堵 · '+' 黑白'[opponent]+'方可在 '+cells+' 成五'
+}
+function cellEffects(p){return [...(!lastView&&$('must').checked?blocks.get(p)||[]:[]),...effects[p]]}
+function titleOf(e){if(e.i===10)return ' 黑白'[e.k]+'方 · 三四点';if(e.i===9)return ' 黑白'[e.k]+'方 · '+(blocks.size===1?'必堵点':'成五威胁')
+return ' 黑白'[e.k]+'方 · '+(e.i===6?'':e.level===3?'三 · ':'二 · ')+(settings[e.i]?.[0]||['后继点','三三点','冲四点'][e.i-5])}
+let detail=null
+function traceThree(p){
+if(detail?.p===p||p<0){detail=null;draw();return}
+let entries=preview?.items.filter(v=>v.o===p)||[]
+const simulated=entries.length>0
+if(!simulated)entries=[...($('double').checked?doubles.get(p)||[]:[]),...($('mixed').checked?mixedPoints.get(p)||[]:[])].map(([k,dirs,lines])=>({k,dirs,lines}))
+if(!entries.length){detail=null;draw();return}
+detail={p,entries,simulated}
+selected=-1;focusItem=null;$('drawer').hidden=true;draw()
+}
+try{$('bars').selectedIndex=localStorage.yizhiBars==='1'?1:0}catch{}
+$('bars').onchange=()=>{try{localStorage.yizhiBars=$('bars').selectedIndex}catch{}draw()}
+for(const id of ['two','three','rush','must','mixed']){
+try{$(id).checked=localStorage.getItem('yizhi-'+id)!=='0'}catch{}
+$(id).onchange=()=>{try{localStorage.setItem('yizhi-'+id,+$(id).checked)}catch{}render()}
+}
+for(const id of ['minimal','tiny']){
+try{$(id).checked=localStorage.getItem('yizhi-'+id)==='1'}catch{}
+$(id).onchange=()=>{try{localStorage.setItem('yizhi-'+id,+$(id).checked)}catch{}draw()}
+}
+function paintThree(ring){
+const simple=$('minimal').checked,gaps=new Set()
+const {p,entries,simulated}=detail
+const X=v=>80+80*(v%15),Y=v=>80+80*Math.floor(v/15)
+const descriptions=[]
+g.save()
+g.lineCap='round'
+for(const {k,lines} of entries){
+for(const [d,pair] of lines){
+const cells=[...pair,p].sort((a,b)=>a-b)
+const color=['#00877d','#b44220','#6541bd','#1766b5'][d]
+g.globalAlpha=simple?.65:.52;g.strokeStyle=color;g.lineWidth=simple?4:10
+let gap=null
+for(let j=1;j<cells.length;j++){
+const a=cells[j-1],b=cells[j],jump=Math.abs(b-a)>[1,15,16,14][d]
+const dx=X(b)-X(a),dy=Y(b)-Y(a),len=Math.hypot(dx,dy)
+const inset=v=>simple?(pos[v]?36:v===p?21:26):0
+g.setLineDash(simple&&jump?[7,8]:[])
+g.beginPath();g.moveTo(X(a)+dx*inset(a)/len,Y(a)+dy*inset(a)/len)
+g.lineTo(X(b)-dx*inset(b)/len,Y(b)-dy*inset(b)/len);g.stroke()
+g.setLineDash([])
+if(jump){gap=(a+b)/2;gaps.add(gap)}
+}
+for(const v of pair)if(!simple||pos[v])ring(v,color,simple?37:36)
+descriptions.push(' 黑白'[k]+axisNames[d]+(pair.length===3?'四子线 ':gap===null?'连三 ':'跳三 ')+cells.map(coord).join('–')+(gap===null?'':'（'+coord(gap)+' 空）'))
+}
+}
+if(simulated){g.setLineDash([8,6]);ring(preview.p,simple?'#175f51':'#fff',simple?26:30);g.setLineDash([])}
+if(simple)ring(p,'#175f51',21)
+else{ring(p,'#fff',37);ring(p,'#153b36',31)}
+if($('tiny').checked){
+g.font='600 18px "Microsoft YaHei",sans-serif';g.globalAlpha=.68
+g.lineWidth=3;g.strokeStyle='#fff1cd';g.fillStyle='#18382e'
+function tag(v,str){g.strokeText(str,X(v)+28,Y(v)+29);g.fillText(str,X(v)+28,Y(v)+29)}
+if(simulated)tag(preview.p,'试')
+tag(p,'落');for(const gap of gaps)tag(gap,'空')
+}
+g.restore()
+$('info').textContent=(simulated?'试下 '+coord(preview.p)+' → ':'')+coord(p)+' 落子后　'+descriptions.join(' / ')+'　· 再次 Alt 点击收起'
+}
+let preview=null
+function previewAt(p){
+detail=null
+if(p<0||preview?.p===p){inspect(-1);return}
+selected=-1;focusItem=null;$('drawer').hidden=true
+const targets=new Map(),candidates=effects[p].filter(e=>e.i===5)
+for(const k of new Set(candidates.map(e=>e.k))){
+try{
+pos[p]=k;analyze(true)
+for(const e of candidates)if(e.k===k)for(const o of e.origins){
+if(e.level===3){
+const base=e.stones.slice(0,3),support=e.stones[3]
+const axis=(a,b)=>a%15===b%15?1:Math.floor(a/15)===Math.floor(b/15)?0:(a-b)%16===0?2:3
+const d=axis(base[0],base[1]),other=axis(o,p)
+const four=[...base,o].some(a=>[0,1,2,3,4].some(i=>{
+const cells=Array.from({length:5},(_,j)=>shift(a,d,j-i))
+return cells.every(v=>v>=0&&(!pos[v]||pos[v]===k))&&[...base,o].every(v=>cells.includes(v))
+}))
+targets.set(k+'-'+o,{o,k,kind:four?'四三':'三子源点',dirs:axisNames[d]+'、'+axisNames[other],lines:[[d,base],[other,[support,p]]]})
+continue
+}
+const match=doubles.get(o)?.find(v=>v[0]===k)
+if(match)targets.set(k+'-'+o,{o,k,dirs:match[1],lines:match[2]})
+}
+}finally{pos[p]=0;analyze()}
+}
+preview={p,items:[...targets.values()]}
+draw()
+}
+function sourceClick(p){
+if(plainBoard())return
+peek=false
+if(p>=0&&pos[p]){if(paths[b][n-1]?.p===p)toggleLast();else draw();return}
+if(p<0||p===selected&&focusItem&&$('drawer').hidden){inspect(-1);return}
+const items=cellEffects(p).filter(e=>settings[e.i]?settings[e.i][3]:e.i===9||$(({5:'show',6:'double',7:'rush',10:'mixed'})[e.i]).checked)
+if(items.length!==1){inspect(p,items);return}
+preview=detail=null;selected=p;focusItem=items[0];$('drawer').hidden=true;draw()
+}
+function inspect(p,options){
+detail=null
+preview=null
+selected=p;focusItem=null
+$('drawer').hidden=p<0
+if(p<0){draw();return}
+$('cell').textContent=coord(p)+'　'+['空位','黑棋','白棋'][pos[p]]
+let list=$('list');list.replaceChildren()
+const choices=options||cellEffects(p);if(!choices.length)list.textContent='当前筛选下没有效果'
+for(const e of choices){
+const btn=document.createElement('button')
+btn.textContent=titleOf(e)+'　'+e.note
+const sub=document.createElement('div')
+sub.textContent='来源 '+e.stones.map(v=>coord(v)+'（第'+(paths[b].findIndex(m=>m.p===v)+1)+'手）').join('、')+(e.origins.length?'　原点 '+e.origins.map(coord).join('、'):'')
+btn.append(sub);list.append(btn)
+btn.onclick=()=>{focusItem=e;for(const el of list.children)el.className=el===btn?'on':'';draw()}
+}
+draw()
+}
+
+let activated=null
+function findActivated(){
+const move=paths[b][n-1]
+if(!move)return null
+const {p,k}=move,old=[points,effects,success,doubles,mixedPoints]
+try{
+pos[p]=0
+const previous=analyze(true,k,true)[p].filter(e=>[1,2,3,4,8].includes(e.i))
+pos[p]=k
+const current=analyze(true,k,true)
+const result=new Map()
+current.forEach((list,q)=>{
+const matches=list.filter(e=>e.i===5&&e.stones.at(-1)===p&&previous.some(a=>a.origins.includes(e.origins[0])&&a.stones.join()===e.stones.slice(0,-1).join()))
+if(matches.length)result.set(q,matches)
+})
+return {p,k,result}
+}finally{
+pos[p]=k
+;[points,effects,success,doubles,mixedPoints]=old
+}
+}
+function holdT(on){
+if(on&&plainBoard())return
+if(on===!!activated)return
+activated=on?findActivated():null
+$('desk').classList.toggle('holdingT',!!activated)
+draw()
+}
+window.addEventListener('keydown',e=>{
+if($('guide')?.open||$('tour')?.open||e.target.closest?.('input:not([type=checkbox]),textarea,[contenteditable=true]'))return
+if(e.key==='Escape'&&activated){holdT(false);e.stopPropagation();return}
+if((e.code==='KeyT'||e.key.toLowerCase()==='t')&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.shiftKey){
+e.preventDefault();if(!e.repeat)holdT(true)
+}
+},true)
+window.addEventListener('keyup',e=>{if(e.code==='KeyT'||e.key.toLowerCase()==='t')holdT(false)},true)
+window.addEventListener('blur',()=>holdT(false))
+document.addEventListener('visibilitychange',()=>{if(document.hidden)holdT(false)})
+let peek=false
+function nextMoves(){
+const unique=new Map()
+for(const path of paths){
+if(path.length<=n||n&&path[n-1].id!==paths[b][n-1].id)continue
+const move=path[n]
+unique.set(move.p+'-'+move.k,move)
+}
+return [...unique.values()]
+}
+function followMove(e){
+const p=locate(e),choices=nextMoves().filter(m=>m.p===p)
+if(!choices.length)return
+const r=c.getBoundingClientRect()
+const k=choices.length===1?choices[0].k:((e.clientX-r.left)*16/r.width<p%15+1?1:2)
+const matches=path=>path[n]?.p===p&&path[n].k===k&&(!n||path[n-1].id===paths[b][n-1].id)
+if(!matches(paths[b]))b=paths.findIndex(matches)
+n++;peek=true;render()
+}
+function setPeek(value){
+if(peek===value)return
+peek=value;draw()
+}
+window.addEventListener('keydown',e=>{
+if($('guide')?.open||$('tour')?.open)return
+if(e.ctrlKey&&e.altKey&&e.shiftKey){setPeek(false);return}
+if(e.key==='Escape'&&peek){setPeek(false);e.stopPropagation();return}
+if(e.altKey&&e.shiftKey&&!e.ctrlKey&&!e.metaKey){
+e.preventDefault();e.stopPropagation();setPeek(true)
+}
+},true)
+window.addEventListener('keyup',e=>{
+if(e.key==='Alt'||e.key==='Shift'||!e.altKey||!e.shiftKey)setPeek(false)
+},true)
+window.addEventListener('blur',()=>setPeek(false))
+document.addEventListener('visibilitychange',()=>{if(document.hidden)setPeek(false)})
+let scores=[],scoreJob=0,scoreReady=false,cache=[],beforeScore
+const scoreNames=['源点','内点','二重内点','外点','三重外点','后继点','三三','冲四','二重外点','','三四','活四','双四']
+const unit=[1,1,2,1,3,1,1,1,2,0,1,0,0],weights=[2,2,6,1,6,8,30,15,3,0,60,100,100]
+let custom=weights.slice()
+try{const a=JSON.parse(localStorage.yizhiWeights);if(a?.length===weights.length)custom=a}catch{}
+const blank=()=>Array(weights.length).fill(0)
+const dotScore=(a,w)=>a.reduce((sum,v,i)=>sum+v*w[i],0)
+const hints=[
+'只计本手直接新增的效果，按重数加分。',
+'己方点权变化，扣除消失的效果。',
+'只计算含这手棋的新棋组及其衍生关系。',
+'只计本手作为策应子激活的后继关系。',
+'按战术权重统计新增效果。活四、双四单独加分。',
+'对方原有点权减去试下后的点权。',
+'己方净增 ＋ 防守系数 × 对方净损失。',
+'按自定义权重汇总本手新增的效果。',
+'同格新增价值合并，取第二高的格点。仅一处时为 0。',
+'合并同格新增价值，取前两个不同格点的均值。缺项计 0。'
+]
+function scoreEnabled(i){
+if(i>10)return $('three').checked
+return settings[i]?settings[i][3]:$(({5:'show',6:'double',7:'rush',10:'mixed'})[i]).checked
+}
+function scanScore(move,k){
+const old=[points,effects,success,doubles,mixedPoints]
+const previous=pos[move]
+try{
+if(move>=0)pos[move]=k
+analyze(true,3)
+const totals=[0,0,0],created=blank(),newGroup=blank(),active=blank(),cells=[]
+effects.forEach((group,q)=>{
+if(!group.length)return
+const seen=new Set(),local=blank()
+for(const e of group){
+const i=e.i
+if(!scoreEnabled(i))continue
+if([6,7,10,11,12].includes(i)){
+const id=i*3+e.k
+if(seen.has(id))continue
+seen.add(id)
+}
+totals[e.k]+=unit[i]
+if(e.k!==k)continue
+local[i]++
+if(!e.stones.includes(move))continue
+created[i]++
+if(i===5&&e.stones.at(-1)===move)active[i]++
+else if(i<6||i===8)newGroup[i]++
+}
+cells[q]=local
+})
+return {totals,created,newGroup,active,cells}
+}finally{
+if(move>=0)pos[move]=previous
+;[points,effects,success,doubles,mixedPoints]=old
+}
+}
+function topTwo(cells,base){
+const ranked=[]
+cells.forEach((a,q)=>{
+const prior=base[q]
+const value=dotScore(a,weights)-(prior?dotScore(prior,weights):0)
+if(value>0)ranked.push({q,value})
+})
+return ranked.sort((a,b)=>b.value-a.value||a.q-b.q).slice(0,2)
+}
+const tacticalLines=[]
+for(let d=0;d<4;d++)for(let a=0;a<225;a++)if(shift(a,d,4)>=0)
+tacticalLines.push([d,...Array.from({length:5},(_,i)=>shift(a,d,i))])
+// All completions are keyed by square, so a shared block counts once.
+function threatsFor(k,detail=false){
+const wins=new Set(),fours=new Map(),scores=new Int16Array(225),open=new Uint8Array(225)
+let finished=false
+for(const line of tacticalLines){
+let u=-1,v=-1,w=-1,count=0
+for(let j=1;j<=5;j++){
+const p=line[j]
+if(pos[p]===3-k){count=-1;break}
+if(pos[p]===k)count++
+else if(u<0)u=p
+else if(v<0)v=p
+else w=p
+}
+if(count===5)finished=true
+if(count===4)wins.add(u)
+if(count===3){
+for(const p of [u,v]){
+if(!fours.has(p))fours.set(p,new Map())
+fours.get(p).set(p===u?v:u,line[0])
+}
+}
+if(detail&&count===2){scores[u]++;scores[v]++;scores[w]++}
+}
+if(detail)for(const {d,line} of windows){
+if(pos[line[0]]||pos[line[5]])continue
+let count=0,x=-1,y=-1
+for(let j=1;j<=4;j++){
+const p=line[j]
+if(pos[p]===3-k){count=-1;break}
+if(pos[p]===k)count++
+else if(x<0)x=p
+else y=p
+}
+if(count===2){open[x]|=1<<d;open[y]|=1<<d}
+}
+return {wins,fours,scores,open,finished}
+}
+function trial(p,k,fn){
+const prior=pos[p];pos[p]=k
+try{return fn()}finally{pos[p]=prior}
+}
+// Each extension either creates two winning squares or forces one exact reply.
+function forceLine(k,attack,defend,depth){
+if(attack.wins.size)return [[...attack.wins][0]]
+if(defend.wins.size>1)return null
+const only=defend.wins.values().next().value
+for(const [q,ends] of attack.fours){
+if(only!==undefined&&q!==only)continue
+if(ends.size>=2)return [q,...Array.from(ends.keys()).slice(0,2)]
+}
+if(!depth)return null
+for(const [q,ends] of attack.fours){
+if(only!==undefined&&q!==only)continue
+const r=ends.keys().next().value
+const line=trial(q,k,()=>trial(r,3-k,()=>forceLine(k,threatsFor(k),threatsFor(3-k),depth-1)))
+if(line)return [q,r,...line]
+}
+return null
+}
+function safety(p,k,depth){
+return trial(p,k,()=>{
+const own=threatsFor(k)
+if(own.finished)return {mark:'胜',msg:'本手直接成五',priority:4}
+const opp=threatsFor(3-k,depth===2)
+if(opp.wins.size){
+const q=[...opp.wins][0]
+return {mark:'败',q,msg:'对方可立即成五 '+[...opp.wins].map(coord).join('、'),priority:-4}
+}
+if(own.wins.size>=2)return {mark:'赢',msg:'对方无法一手堵住 '+[...own.wins].map(coord).join('、'),priority:3}
+const forced=own.wins.values().next().value
+const loss=forceLine(3-k,opp,own,depth===2?1:0)
+if(loss)return {mark:'败',q:loss[0],msg:'对方强制胜例 '+loss.map(coord).join(' → '),priority:-3}
+if(depth===1)return {cost:0,msg:forced===undefined?'':'对方必堵 '+coord(forced)}
+if(forced!==undefined){
+const win=trial(forced,3-k,()=>forceLine(k,threatsFor(k),threatsFor(3-k),1))
+if(win)return {mark:'赢',q:forced,msg:'对方必堵后强制胜例 '+[forced,...win].map(coord).join(' → '),priority:2}
+}
+let best={cost:0,msg:''}
+for(let q=0;q<225;q++){
+if(pos[q]||forced!==undefined&&q!==forced)continue
+const mask=opp.open[q],four=opp.fours.get(q)
+let count=0
+for(let bit=1;bit<=8;bit*=2)if(mask&bit)count++
+const mixed=four&&[...four.values()].some(d=>mask&~(1<<d))
+const cost=opp.scores[q]+(mixed?60:four?15:count>1?30:count?8:0)
+if(cost>best.cost||forced===q){
+const reason=mixed?'三四':four?'冲四':count>1?'三三':count?'活三':'发展'
+best={cost,q,msg:(forced===q?'对方必堵 ':'对方预估最佳应手 ')+coord(q)+' · '+reason+' −'+cost}
+}
+}
+return best
+})
+}
+let guardDepth=1,alreadyOver=false
+function guarded(s,total,desc){
+const base=Math.round(total*10)/10
+const r=s.risk
+if(!r)return {total:base,desc}
+if(r.mark)return {total:r.mark,desc:r.msg,q:r.q,priority:r.priority}
+return {total:Math.round((base-r.cost)*10)/10,q:r.q,desc:r.msg?'原分 '+base+' · '+r.msg+'　'+desc:desc}
+}
+$('guard').onchange=()=>{updateScores();draw()}
+
+function measureMove(p,k){
+const s=scanScore(p,k)
+const top=topTwo(s.cells,beforeScore.cells)
+return {risk:guardDepth&&!alreadyOver?safety(p,k,guardDepth):null,top,created:s.created,newGroup:s.newGroup,active:s.active,net:s.totals[k]-beforeScore.totals[k],def:beforeScore.totals[3-k]-s.totals[3-k]}
+}
+function evaluate(s){
+const policy=$('policy').selectedIndex
+let a=s.created,w=unit,total,desc=''
+if(policy===2)a=s.newGroup
+if(policy===3)a=s.active
+if(policy===4)w=weights
+if(policy===7)w=custom
+const lambda=Number($('lambda').value)
+if(policy===1||policy===5||policy===6){
+total=policy===1?s.net:policy===5?s.def:s.net+lambda*s.def
+desc='己方净增 '+s.net+' · 对方净损失 '+s.def+(policy===6?' × '+lambda:'')
+}else if(policy>=8){
+const [first,second]=s.top
+total=policy===8?(second?.value||0):((first?.value||0)+(second?.value||0))/2
+desc=[first,second].map((v,i)=>(i?'实圈第二':'虚圈第一')+' '+(v?coord(v.q)+' +'+v.value:'无 0')).join(' · ')
+}else{
+total=dotScore(a,w)
+desc=a.map((v,i)=>v*w[i]?scoreNames[i]+' +'+v*w[i]:'').filter(Boolean).join('　')||'无新增得分'
+}
+return guarded(s,total,desc)
+}
+function refreshPolicy(){
+const i=$('policy').selectedIndex
+$('mixControl').hidden=i!==6
+$('weightBox').hidden=i!==7&&i!==4&&i<8
+$('lambdaValue').textContent=$('lambda').value
+$('policyNote').textContent=hints[i]
+$('weightBox').querySelectorAll('input').forEach(el=>{el.disabled=i!==7;el.value=(i===7?custom:weights)[+el.dataset.i]})
+if(scoreReady)scores=cache.map(evaluate)
+draw()
+}
+for(const [i,label] of scoreNames.entries())if(label){
+const el=document.createElement('label')
+el.textContent=label
+const input=document.createElement('input');input.type='number';input.min=0;input.max=999;input.dataset.i=i
+input.onchange=()=>{custom[i]=Math.max(0,Math.min(999,Math.round(+input.value||0)));try{localStorage.yizhiWeights=JSON.stringify(custom)}catch{}refreshPolicy()}
+el.append(input);$('weightGrid').append(el)
+}
+$('policy').onchange=$('lambda').oninput=refreshPolicy
+$('resetWeights').onclick=()=>{custom=weights.slice();try{localStorage.yizhiWeights=JSON.stringify(custom)}catch{}refreshPolicy()}
+function updateScores(){
+$('scoreSwitch').textContent=$('score').checked&&!plainBoard()&&!lastView?'关闭评分':'开启评分'
+$('gradeHint').hidden=$('score').checked&&!plainBoard()&&!lastView
+cancelAnimationFrame(scoreJob)
+scores=[];cache=[];scoreReady=false
+$('scoreNote').hidden=$('policies').hidden=!$('score').checked||!!lastView||plainBoard()
+if($('scoreNote').hidden)return
+const k=turn
+let cursor=0
+guardDepth=$('guard').selectedIndex;alreadyOver=threatsFor(1).finished||threatsFor(2).finished;beforeScore=scanScore(-1,k)
+function batch(){
+const end=performance.now()+11
+do{
+if(!pos[cursor])cache[cursor]=measureMove(cursor,k)
+cursor++
+}while(cursor<225&&performance.now()<end)
+if(cursor<225)scoreJob=requestAnimationFrame(batch)
+else{scoreReady=true;scores=cache.map(evaluate)}
+draw()
+}
+scoreJob=requestAnimationFrame(batch)
+}
+
+function paintScores(){
+if(!$('score').checked||lastView)return
+const item=scores[hover],side=' 黑白'[turn]+'方'
+$('scoreNote').textContent=!scoreReady?side+'评分计算中…':item?coord(hover)+' · '+side+' '+item.total+(item.priority?'　':' 分　')+item.desc:side+' · '+$('policy').selectedOptions[0].textContent+(alreadyOver?' · 已成五，仅显示原分':guardDepth?' · 胜＝直接成五，赢＝强制胜，败＝对方有胜法':'　悬停格点查看明细')
+if(!scoreReady||peek||detail||preview||focusItem)return
+if(item?.q!==undefined){
+const q=item.q
+g.save();g.strokeStyle='#b43d21';g.lineWidth=4;g.globalAlpha=.82
+g.beginPath();g.arc(80+q%15*80,80+Math.floor(q/15)*80,34,0,Math.PI*2);g.stroke();g.restore()
+}else if(item&&!item.priority&&$('policy').selectedIndex>=8){
+g.save()
+cache[hover].top.forEach(({q},i)=>{
+g.globalAlpha=.88;g.strokeStyle=i?'#00715e':'#a65219';g.lineWidth=4
+g.setLineDash(i?[]:[9,6]);g.beginPath();g.arc(80+q%15*80,80+Math.floor(q/15)*80,34,0,Math.PI*2);g.stroke()
+})
+g.restore()
+}
+g.save()
+g.font='bold 19px Arial';g.textAlign='center';g.textBaseline='middle';g.lineJoin='round'
+scores.forEach(({total,priority},p)=>{
+const cx=80+p%15*80,cy=80+Math.floor(p/15)*80
+const x=cx+26,y=cy+29
+if(total||hover===p){
+g.globalAlpha=hover===p?.9:.5
+g.lineCap='round';g.lineWidth=hover===p?3:1.8
+g.strokeStyle=hover===p?'#00705d':'#5a4126'
+g.beginPath();g.moveTo(cx+5,cy+5.5);g.lineTo(cx+16,cy+18);g.stroke()
+}
+g.globalAlpha=total?.89:.36
+g.lineWidth=5;g.strokeStyle=turn===1?'#f7dca9':'#704a29'
+g.fillStyle=turn===1?'#162e29':'#fff'
+if(priority){
+g.globalAlpha=priority===4?1:priority>0?.93:.61
+g.strokeStyle='#fff1cd';g.fillStyle=priority>0?'#005438':'#982d1b'
+}
+g.font="bold "+(priority===4?26:Math.min(19,Math.floor(70/String(total).length)))+"px Arial";g.strokeText(String(total),x,y);g.fillText(String(total),x,y)
+})
+g.restore()
+}
+function switchPanel(page){
+if(page==='lines'&&innerWidth>=1180)page='layers'
+document.querySelector('main section').dataset.view=page;if(page==='lines')$('tree').scrollTop=Number($('tree').dataset.active||0)*36-110
+for(const btn of $('tabs').children){
+const chosen=btn.dataset.page===page
+btn.classList.toggle('chosen',chosen);btn.setAttribute('aria-pressed',chosen)
+}
+}
+for(const btn of $('tabs').children)btn.onclick=()=>switchPanel(btn.dataset.page)
+window.addEventListener('resize',()=>{if(innerWidth>=1180&&document.querySelector('main section').dataset.view==='lines')switchPanel('layers')})
+$('scoreSwitch').onclick=()=>{if(plainBoard()){$('side').selectedIndex=0;render()}if(lastView)toggleLast();$('score').click()}
+$('score').onchange=()=>{if($('score').checked){if(plainBoard()){$('side').selectedIndex=0;render()}if(lastView)toggleLast();switchPanel('score')}updateScores();draw()}
+function markerTint(hex,k){
+if($('side').selectedIndex!==0)return hex
+const rgb=parseInt(hex.slice(1),16)
+const target=k===1?0:255,ratio=k===1?.42:.66
+return '#'+[16,8,0].map(bit=>Math.round(((rgb>>bit)&255)*(1-ratio)+target*ratio).toString(16).padStart(2,'0')).join('')
+}
+function drawTaiji(x,y){
+g.save();g.translate(x,y);g.rotate(-Math.PI/4)
+const dark='#142323',light='#fffefa',r=34
+for(const [fill,eye] of [[dark,light],[light,dark]]){
+g.beginPath()
+g.arc(0,0,r,-Math.PI/2,Math.PI/2)
+g.arc(0,r/2,r/2,Math.PI/2,-Math.PI/2)
+g.arc(0,-r/2,r/2,Math.PI/2,-Math.PI/2,true)
+g.closePath();g.fillStyle=fill;g.globalAlpha=.64;g.fill()
+g.beginPath();g.arc(0,r/2,5,0,Math.PI*2);g.fillStyle=eye;g.globalAlpha=.91;g.fill()
+g.rotate(Math.PI)
+}
+g.beginPath();g.arc(0,0,r,0,Math.PI*2);g.strokeStyle=dark;g.lineWidth=1.6;g.globalAlpha=.45;g.stroke()
+g.restore()
+}
+function plainBoard(){return $("side").selectedIndex===3}
+function draw(){
+g.clearRect(0,0,1280,1280)
+g.lineWidth=1.5;g.strokeStyle='rgba(124,69,16,.067)'
+for(let a=0;a<520;a++){g.beginPath();for(let u=0;u<=1280;u+=8)g.lineTo(u,a*2.5+6*Math.sin(a*72)+3*Math.sin(u/64+a*.2)+8*Math.sin(u/180+a*.03));g.stroke()}
+g.textAlign='center';g.textBaseline='middle';g.fillStyle='#735432';g.strokeStyle='#876337';g.lineWidth=2
+for(let i=0;i<15;i++){
+let z=80+i*80;g.font='24px Arial';g.fillText('ABCDEFGHIJKLMNO'[i],z,36);g.fillText(15-i,36,z)
+g.beginPath();g.moveTo(z,80);g.lineTo(z,1200);g.moveTo(80,z);g.lineTo(1200,z);g.stroke()
+}
+function dot(x,y,r){g.beginPath();g.arc(x,y,r,0,7);g.fill()}
+points.forEach((a,p)=>{
+let x=80+p%15*80,y=80+Math.floor(p/15)*80
+if([48,56,112,168,176].includes(p)){g.fillStyle='#543a20';dot(x,y,7)}
+if(pos[p]||(!activated&&!peek&&!preview&&!detail&&hover===p)){
+let black=(pos[p]||turn)===1
+g.globalAlpha=pos[p]?1:.35
+let grad=g.createRadialGradient(x-13,y-16,1,x,y,36);grad.addColorStop(0,black?'#555958':'#fff');grad.addColorStop(1,black?'#090c0d':'#d9d8d1');g.fillStyle=grad;g.shadowColor='#37251577';g.shadowBlur=7;g.shadowOffsetY=5;dot(x,y,35);g.shadowBlur=g.shadowOffsetY=0;g.globalAlpha=1
+if(pos[p]){if(paths[b][n-1].p===p){g.fillStyle='#ff6944';dot(x,y,7)}return}
+}
+if(plainBoard())return
+if(!activated&&(peek||detail&&$("minimal").checked))return
+let visible=activated?[...(activated.result.get(p)||[])]:effects[p].filter(({i})=>settings[i]?settings[i][3]:i===5&&$('show').checked)
+const shared=visible.some(e=>e.i===5&&e.k===1)&&visible.some(e=>e.i===5&&e.k===2)
+if(shared){
+drawTaiji(x,y)
+visible=visible.filter(e=>e.i!==5)
+}
+const order=[0,5,3,4,8,2,1,6]
+visible.sort((a,b)=>order.indexOf(a.i)-order.indexOf(b.i))
+visible.forEach(({i,k},j)=>{
+g.save();g.translate(x,y)
+const scale=Math.pow(Math.max(.65,Math.pow(.32,1/Math.max(1,visible.length-1))),j)
+g.scale(scale,scale);if(shared&&i!==0)g.scale(.62,.62);g.globalAlpha=.68
+if($('side').selectedIndex===0&&i!==5){
+g.globalAlpha=.84
+if(k===2){g.shadowColor='rgba(59,40,22,.52)';g.shadowBlur=3}
+}
+g.fillStyle=settings[i]?markerTint(settings[i][2],k):(k===1?'#121919':'#fff')
+g.strokeStyle=g.fillStyle;g.lineWidth=5;g.lineCap='round'
+if(i===5){
+const grad=g.createRadialGradient(-9,-10,1,0,0,35)
+grad.addColorStop(0,k===1?'#414957':'#fff');grad.addColorStop(1,k===1?'#000':'#fffcf1')
+g.globalAlpha=.2;g.fillStyle=grad;dot(0,0,35)
+
+}else if(i===2||i===8||i===4){
+g.beginPath()
+if(i===2||i===8){g.moveTo(0,-26);g.quadraticCurveTo(28,0,0,26);g.quadraticCurveTo(-28,0,0,-26)}
+else{g.moveTo(0,-25);g.lineTo(23,18);g.lineTo(-23,18)}
+g.closePath();g.fill()
+if(j){g.strokeStyle=$('side').selectedIndex===0?(k===1?'#ebdfcb':'#755e49'):'#ffebc7';g.lineWidth=2;g.stroke()}
+}else if(i===1)dot(0,0,visible.length>1?17:9)
+else if(i===3){g.fillRect(-19,-3,38,6);g.fillRect(-3,-19,6,38)}
+else{
+g.lineWidth=4
+const r=visible.length>1?29:19
+g.beginPath()
+if(shape===0)g.arc(0,0,r,0,Math.PI*2)
+if(shape===1)g.rect(-r*.84,-r*.84,r*1.68,r*1.68)
+if(shape===2){g.moveTo(0,-r);g.lineTo(r,0);g.lineTo(0,r);g.lineTo(-r,0);g.closePath()}
+if(shape===3){g.moveTo(-r*.7,-r*.7);g.lineTo(r*.7,r*.7);g.moveTo(-r*.7,r*.7);g.lineTo(r*.7,-r*.7)}
+g.stroke()
+}
+g.restore()
+})
+})
+if(plainBoard()&&!peek){$('info').textContent=hover<0?'':coord(hover);return}
+if(activated){
+const {p,k,result}=activated
+const roots=new Set(),sources=new Set()
+for(const matches of result.values())for(const e of matches){
+roots.add(e.origins[0]);e.stones.slice(0,-1).forEach(s=>sources.add(s))
+}
+for(const o of roots)ring(o,'#7848ab',26)
+for(const v of sources)ring(v,'#008879',37)
+const local=result.get(hover)
+$('info').textContent='原有棋形 · '+' 黑白'[k]+coord(p)+'　'+(local?coord(hover)+' ← 源点 '+local.map(e=>coord(e.origins[0])).join('、'):result.size?'激活 '+result.size+' 个后继点　'+[...result.keys()].map(coord).join('、'):'当前图层未激活后继点')+'　松开 T 恢复'
+return
+}
+if(peek){
+const moves=nextMoves()
+for(const {p,k} of moves){
+const x=80+p%15*80,y=80+Math.floor(p/15)*80
+g.save()
+if(moves.some(m=>m.p===p&&m.k!==k)){
+g.beginPath();g.rect(k===1?x-38:x,y-38,38,76);g.clip()
+}
+g.globalAlpha=.76;g.fillStyle=k===1?'#142323':'#fff'
+dot(x,y,28)
+g.globalAlpha=.86;g.strokeStyle='#107361';g.lineWidth=4;g.setLineDash([10,7])
+g.beginPath();g.arc(x,y,34,0,Math.PI*2);g.stroke()
+g.restore()
+}
+const labels=moves.map(m=>' 黑白'[m.k]+coord(m.p))
+$('info').textContent=moves.length?'左键点选 · '+moves.length+' 种　'+labels.slice(0,10).join('、')+(moves.length>10?'…':''):'当前节点没有后续走法'
+return
+}
+if(!(detail&&$('minimal').checked)){
+for(const p of new Set([...doubles.keys(),...mixedPoints.keys()])){
+const entries=[]
+for(const k of [1,2]){
+if($('double').checked&&doubles.get(p)?.some(v=>v[0]===k))entries.push([k,false])
+if($('mixed').checked&&mixedPoints.get(p)?.some(v=>v[0]===k))entries.push([k,true])
+}
+const center=$('bars').selectedIndex===1||($('rush').checked&&effects[p].some(e=>e.i===7))
+entries.forEach(([k,broken],j)=>{
+const x=80+p%15*80+(entries.length>1?(j%2?19:-19):center?0:-23)
+const y=80+Math.floor(p/15)*80+(entries.length>2?(j<2?-17:17):entries.length===2?0:center?0:24)
+g.save();g.translate(x,y);g.lineCap='round'
+for(const halo of [true,false]){
+g.globalAlpha=halo?.52:.78;g.lineWidth=halo?7:4.5
+g.strokeStyle=halo?(k===1?'#fff2ce':'#48341f'):(k===1?'#12191b':'#fff')
+g.beginPath()
+for(const dy of [-8,0,8]){g.moveTo(-12,dy);if(broken&&dy<0){g.lineTo(-6,dy);g.moveTo(6,dy)}g.lineTo(12,dy)}
+g.stroke()
+}
+g.restore()
+})
+}
+}
+if($('rush').checked&&!(detail&&$('minimal').checked)){
+effects.forEach((list,p)=>{
+const sides=[...new Set(list.filter(e=>e.i===7).map(e=>e.k))]
+sides.forEach((k,j)=>{
+const x=80+p%15*80+(j?24:-24),y=80+Math.floor(p/15)*80+24
+g.save();g.font='bold 23px "Microsoft YaHei",sans-serif';g.globalAlpha=.74
+g.lineJoin='round';g.lineWidth=3;g.strokeStyle=k===1?'#ffedc8':'#593821'
+g.fillStyle=k===1?'#251b14':'#fff'
+g.strokeText('冲',x,y);g.fillText('冲',x,y);g.restore()
+})
+})
+}
+if(!lastView&&$('must').checked){
+g.save();g.font='bold 25px "Microsoft YaHei",sans-serif';g.lineJoin='round';g.lineWidth=4;g.globalAlpha=.86
+g.strokeStyle=blocks.values().next().value?.[0].k===2?'#893923':'#fff1d3';g.fillStyle=blocks.values().next().value?.[0].k===2?'#fff':'#181818'
+for(const p of blocks.keys()){
+const x=80+p%15*80-24,y=80+Math.floor(p/15)*80-24
+const mark=blocks.size===1?'必':'危'
+g.strokeText(mark,x,y);g.fillText(mark,x,y)
+}
+g.restore()
+}
+paintScores()
+function ring(p,color,r){
+g.save();g.strokeStyle=color;g.globalAlpha=.63;g.lineWidth=detail&&$("minimal").checked?4:6;g.beginPath();g.arc(80+p%15*80,80+Math.floor(p/15)*80,r,0,7);g.stroke();g.restore()
+}
+if(selected>=0)ring(selected,'#bd3d27',36)
+if(focusItem){
+const {stones,origins,i,win}=focusItem
+function link(a,b,dashed=false){
+g.save();g.strokeStyle=dashed?'#7133a6':'#008776';g.lineWidth=6;g.globalAlpha=.56
+if(dashed)g.setLineDash([10,7])
+g.beginPath();g.moveTo(80+a%15*80,80+Math.floor(a/15)*80);g.lineTo(80+b%15*80,80+Math.floor(b/15)*80);g.stroke();g.restore()
+}
+if(i===6||i===10){for(const p of stones)link(selected,p)}
+else{
+const base=i===5?stones.slice(0,-1):stones
+const row=[...base,...origins]
+if(!origins.length)row.push(selected)
+if(win>=0)row.push(win)
+link(Math.min(...row),Math.max(...row))
+for(const o of origins)link(o,selected,true)
+if(i===5)link(origins[0],stones.at(-1),true)
+}
+if(win>=0)ring(win,'#bd6922',26)
+focusItem.stones.forEach(p=>ring(p,'#00aa92',37))
+focusItem.origins.forEach(p=>ring(p,'#7145bb',30))
+$('info').textContent=coord(selected)+' · '+titleOf(focusItem)+'　来源 '+stones.map(coord).join('、')+(origins.length?'　源点 '+origins.map(coord).join('、'):'')+'　'+focusItem.note+'　Esc 退出'
+return
+}
+if(preview&&!(detail&&$("minimal").checked)){
+const {p,items}=preview
+ring(p,'#007e76',34)
+for(const {o,k,kind} of items){
+const x=80+o%15*80,y=80+Math.floor(o/15)*80
+g.save();g.globalAlpha=.6;g.fillStyle='#4a998b';if(items.find(v=>v.o===o).k===k){dot(x,y,34)
+g.strokeStyle='#f9d479';g.lineWidth=4;g.stroke()}
+const split=items.some(v=>v.o===o&&v.k!==k)
+g.translate(x+(split?(k===1?-14:14):0),y)
+g.lineCap='round';g.lineWidth=5;g.strokeStyle=k===1?'#0c1514':'#fff'
+for(const dy of [-11,0,11]){const w=split?9:19;g.beginPath();g.moveTo(-w,dy);if(kind==='四三'&&dy<0){g.lineTo(-5,dy);g.moveTo(5,dy)}g.lineTo(w,dy);g.stroke()}
+g.restore()
+}
+if(detail){paintThree(ring);return}
+$('info').textContent=coord(p)+(items.length?' 试下 → '+items.map(v=>' 黑白'[v.k]+'方'+(v.kind||'三三')+' '+coord(v.o)+'（'+v.dirs+'）').join(' / '):' 暂无对应落点')+' · Alt + 点击查看线路 · Esc 退出'
+return
+}
+if(detail){paintThree(ring);return}
+$('info').textContent=hover<0?'Ctrl + 点击预览 · Alt + 点击查看三三线路 · Shift + 点击查看来源':coord(hover)+'　'+[...new Set(cellEffects(hover).map(titleOf))].join(' / ')
+}
+
+const buttons=[...$('tools').children].slice(0,3)
+function render(){
+if(plainBoard())lastView=null
+activated=null;$('desk').classList.remove('holdingT')
+if(lastView&&paths[b]?.[n-1]?.id!==lastView.id)lastView=null
+$('lastBanner').hidden=!lastView
+detail=null;preview=null;selected=-1;focusItem=null;$('drawer').hidden=true
+snapshot()
+const current=games[game]
+$('cluster').textContent=current.label
+$('study').hidden=!current.study
+$('step').disabled=n>=paths[b].length
+$('end').disabled=$('step').disabled
+$('choose').value=current.lines?.[b]||''
+$('games').replaceChildren(...games.map((v,i)=>new Option(v.label,i,false,i===game)))
+pos=Array(225).fill(0);for(let {p,k} of paths[b].slice(0,n))pos[p]=k;analyze()
+turn=mode===2?3-(paths[b][n-1]?.k||2):mode+1
+defense()
+if(lastView){
+const groups=new Set(effects.flat().filter(e=>e.i===0).map(e=>e.stones.join(',')))
+$('lastLabel').textContent='新棋形 · '+' 黑白'[lastView.k]+coord(lastView.p)+'　'+(groups.size?groups.size+' 组 · '+success.size+' 个后继点':'当前图层无新棋形')
+$('warning').textContent=''
+$('mustCount').textContent='—'
+}
+buttons.forEach((el,i)=>el.className=i===mode?'on':'')
+$('status').textContent=names[b]+' · 第 '+n+' 手'
+$('next').textContent='下一手　'+'黑白'[turn-1]+'棋'
+$('undo').disabled=!n;$('redo').disabled=n===paths[b].length
+$('branches').replaceChildren(...names.map((s,i)=>new Option(s+'　·　'+paths[i].length+' 手',i,false,i===b)))
+let tree=$('tree');tree.replaceChildren()
+let seen=new Map,rows=[{lane:0,d:0}],ends=[]
+paths.forEach((path,lane)=>{
+let prev=0
+path.forEach(({p,k,id},idx)=>{
+if(!seen.has(id)){seen.set(id,rows.length);rows.push({lane,d:idx+1,p,k,prev})}
+prev=seen.get(id)
+});ends.push(prev)
+})
+let active=n?seen.get(paths[b][n-1].id):0
+let pitch=Math.max(9,Math.min(16,Math.floor(((tree.clientWidth||242)-185)/Math.max(1,paths.length-1)))),w=24+pitch*(paths.length-1),x=i=>10+i*pitch
+let svg=document.createElementNS('http://www.w3.org/2000/svg','svg')
+svg.setAttribute('width',w);svg.setAttribute('height',rows.length*36);svg.style='position:absolute;pointer-events:none;left:6px;top:0'
+let wrap=document.createElement('div');wrap.style='position:relative;width:100%;min-width:'+(w+106)+'px';tree.append(wrap)
+let lines='',dots=''
+rows.forEach(({lane,d,p,k,prev},r)=>{
+let X=x(lane),Y=r*36+18,col=colors[lane%5]
+if(r){let y=prev*36+18;lines+='<path d="M'+x(rows[prev].lane)+' '+y+' Q'+X+' '+y+' '+X+' '+(y+17)+' V'+Y+'" stroke="'+col+'" stroke-width="3" fill="none"/>'}
+dots+='<circle cx="'+X+'" cy="'+Y+'" r="'+(active===r?7:5)+'" fill="'+col+'" stroke="white" stroke-width="2"/>'
+let el=document.createElement('button');el.style.paddingLeft=w+6+'px';el.textContent=(d?d+'　'+(k===1?'● ':'○ ')+coord(p):'初始局面')+'　'+names.filter((_,i)=>ends[i]===r).join(' / ')
+el.title=el.textContent;if(active===r)el.className='here'
+el.onclick=()=>{if(r&&paths[b][d-1]?.id!==paths[lane][d-1].id)b=lane;n=d;render()};wrap.append(el)
+})
+svg.innerHTML=lines+dots;wrap.append(svg);tree.scrollTop=active*36-110;tree.dataset.active=active
+$('layers').innerHTML=''
+;[0,1,2,3,8,4].forEach(i=>{const [name,symbol,color,show]=settings[i]
+let row=document.createElement('label')
+row.innerHTML='<input type=checkbox '+(show?'checked':'')+'><b style="color:'+color+'">'+symbol+'</b>'+name+'<small>'+points.filter(a=>a.some(v=>v[0]===i)).length+'</small>'+(i===0?'<select><option>○ 圆</option><option>□ 方</option><option>◇ 菱</option><option>× 叉</option></select><input type=color value="'+color+'">':'')
+row.firstChild.onchange=e=>{settings[i][3]=e.target.checked;updateScores();draw();save()}
+if(!i){let sel=row.querySelector('select');sel.selectedIndex=shape;sel.onchange=()=>{shape=sel.selectedIndex;settings[0][1]='○□◇×'[shape];render()};row.lastChild.oninput=e=>{settings[0][2]=row.children[1].style.color=e.target.value;draw();save()}}
+$('layers').append(row)
+})
+$('rush').disabled=!$('three').checked;$('rushCount').textContent=effects.filter(l=>l.some(e=>e.i===7)).length;$('mixedCount').textContent=mixedPoints.size;$('dc').textContent=doubles.size;$('count').textContent=success.size;updateScores();draw();save()
+}
+function save(){snapshot();try{localStorage.yizhiGames=JSON.stringify({games,game});localStorage.yizhi1=JSON.stringify({paths,names,b,n,mode,settings,shape})}catch{}}
+function branch(name){paths.push(paths[b].slice(0,n));names.push(name);b=paths.length-1}
+function appendMove(p,k){
+if(n<paths[b].length||(!b&&games[game].root!==undefined))branch('分支 '+paths.length)
+paths[b].push({p,k,id:Math.random()});n++
+}
+function autoBlock(k){
+while($('auto').checked){
+turn=k;defense()
+if(blocks.size!==1){if(blocks.size>1&&turn!==mode+1&&mode!==2){render();const saved=turn;turn=k;defense();draw();turn=saved;return}break}
+const p=blocks.keys().next().value
+appendMove(p,k);pos[p]=k;k=3-k
+}
+render()
+}
+function play(p){
+if(p<0||pos[p])return
+const k=turn;appendMove(p,k);pos[p]=k
+autoBlock(3-k)
+}
+$('auto').onchange=()=>{if($('auto').checked)autoBlock(turn)}
+const book={"A15":["A15","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"B15":["B15","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"C15":["C15","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"D15":["D15","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"E15":["E15","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"F15":["F15","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"G15":["G15","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"H15":["H15","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"I15":["I15","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"J15":["J15","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"K15":["K15","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"L15":["L15","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"M15":["M15","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"N15":["N15","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"O15":["O15","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"A14":["A14","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"B14":["B14","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"C14":["C14","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"D14":["D14","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"E14":["E14","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"F14":["F14","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"G14":["G14","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"H14":["H14","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"I14":["I14","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"J14":["J14","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"K14":["K14","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"L14":["L14","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"M14":["M14","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"N14":["N14","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"O14":["O14","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"A13":["A13","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"B13":["B13","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"C13":["C13","E8","G8","H9","H10","H6","H5","E6","D6","I6"],"D13":["D13","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"E13":["E13","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"F13":["F13","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"G13":["G13","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"H13":["H13","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"I13":["I13","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"J13":["J13","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"K13":["K13","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"L13":["L13","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"M13":["M13","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"N13":["N13","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"O13":["O13","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"A12":["A12","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"B12":["B12","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"C12":["C12","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"D12":["D12","E8","G8","H9","H10","H6","H5","E6","D6","I6"],"E12":["E12","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"F12":["F12","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"G12":["G12","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"H12":["H12","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"I12":["I12","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"J12":["J12","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"K12":["K12","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"L12":["L12","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"M12":["M12","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"N12":["N12","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"O12":["O12","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"A11":["A11","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"B11":["B11","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"C11":["C11","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"D11":["D11","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"E11":["E11","E8","G8","H9","H10","H6","H5","E6","D6","I6"],"F11":["F11","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"G11":["G11","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"H11":["H11","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"I11":["I11","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"J11":["J11","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"K11":["K11","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"L11":["L11","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"M11":["M11","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"N11":["N11","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"O11":["O11","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"A10":["A10","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"B10":["B10","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"C10":["C10","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"D10":["D10","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"E10":["E10","E8","G8","H9","H10","H6","H5","E6","D6","I6"],"F10":["F10","E6","H6","I8","F9","H9","C9","D9","J9","G8","E8","J8"],"G10":["G10","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"H10":["H10","F9","F7","E6","D6","H6","I6","H5","H9","H4"],"I10":["I10","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"J10":["J10","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"K10":["K10","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"L10":["L10","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"M10":["M10","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"N10":["N10","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"O10":["O10","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"A9":["A9","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"B9":["B9","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"C9":["C9","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"D9":["D9","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"F9":["F9","H9","H6","I8","C9","D9","E8","E6","E11","E10","J9","G8","J8","F7","I10","D5"],"H9":["H9","F9","F7","E6","H6","G8","J9","K9","E10","E8","D8","I8"],"J9":["J9","H9","H6","H11","H10","E8","G8","F7","D9","F9","F10","F5"],"K9":["K9","H9","H6","H11","H10","E8","G8","F7","D9","F9","F10","F5"],"L9":["L9","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"M9":["M9","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"N9":["N9","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"O9":["O9","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"A8":["A8","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"B8":["B8","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"C8":["C8","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"D8":["D8","H9","H6","F5","E8","E6","E11","E10","F7","I8","J9","E4"],"E8":["E8","E6","H6","F5","F9","H9","E11","E10","C9","D9","I8","F7","F4","G8","I10","D5"],"G8":["G8","H9","H6","I8","F5","J7","E8","E6","E11","E10","G10","I7","F7","K7"],"I8":["I8","F9","F7","H6","E6","E8","E4","E3","H9","G8","D8","E10","D11","I6"],"J8":["J8","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"K8":["K8","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"L8":["L8","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"M8":["M8","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"N8":["N8","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"O8":["O8","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"A7":["A7","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"B7":["B7","E8","G8","H9","H10","H6","H5","E6","D6","I6"],"C7":["C7","E8","G8","H9","H10","H6","H5","E6","D6","I6"],"D7":["D7","E8","G8","H9","H10","H6","H5","E6","D6","I6"],"F7":["F7","H9","H6","H11","H10","E8","G8","I8","J9","G10","F11","F9","I12","D7"],"I7":["I7","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"J7":["J7","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"K7":["K7","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"L7":["L7","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"M7":["M7","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"N7":["N7","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"O7":["O7","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"A6":["A6","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"B6":["B6","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"C6":["C6","F9","F7","E8","G8","H6","H9","E6","D6","I6"],"D6":["D6","E8","G8","H9","H10","H6","H5","I6","E6","J6"],"E6":["E6","E8","G8","H9","H6","F7","E4","E3","D9","F9","F10","F5"],"I6":["I6","F9","F7","E6","D6","I8","J9","G8","E8","J8"],"J6":["J6","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"K6":["K6","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"L6":["L6","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"M6":["M6","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"N6":["N6","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"O6":["O6","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"A5":["A5","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"B5":["B5","E8","G8","H9","H10","H6","H5","E6","D6","I6"],"C5":["C5","E8","G8","H9","H10","H6","H5","E6","D6","I6"],"D5":["D5","E8","G8","H9","H10","H6","H5","E6","D6","I6"],"F5":["F5","E8","G8","H6","H9","F9","J9","K9","E6","F7","F10","D9","C10","H5"],"G5":["G5","E8","G8","H9","H10","H6","H5","E6","D6","I6"],"H5":["H5","E8","G8","H9","H10","F5","F7","I8","J9","E4"],"I5":["I5","H9","H6","F5","E8","E6","E11","E10","F7","I8","J9","E4"],"J5":["J5","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"K5":["K5","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"L5":["L5","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"M5":["M5","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"N5":["N5","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"O5":["O5","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"A4":["A4","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"B4":["B4","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"C4":["C4","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"D4":["D4","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"E4":["E4","E6","H6","C6","D6","F9","F7","G8","E10","E8","D8","I8"],"F4":["F4","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"G4":["G4","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"H4":["H4","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"I4":["I4","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"J4":["J4","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"K4":["K4","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"L4":["L4","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"M4":["M4","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"N4":["N4","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"O4":["O4","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"A3":["A3","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"B3":["B3","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"C3":["C3","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"D3":["D3","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"E3":["E3","E6","H6","C6","D6","F9","F7","G8","E10","E8","D8","I8"],"F3":["F3","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"G3":["G3","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"H3":["H3","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"I3":["I3","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"J3":["J3","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"K3":["K3","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"L3":["L3","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"M3":["M3","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"N3":["N3","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"O3":["O3","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"A2":["A2","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"B2":["B2","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"C2":["C2","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"D2":["D2","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"E2":["E2","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"F2":["F2","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"G2":["G2","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"H2":["H2","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"I2":["I2","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"J2":["J2","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"K2":["K2","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"L2":["L2","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"M2":["M2","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"N2":["N2","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"O2":["O2","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"A1":["A1","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"B1":["B1","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"C1":["C1","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"D1":["D1","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"E1":["E1","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"F1":["F1","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"G1":["G1","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"H1":["H1","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"I1":["I1","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"J1":["J1","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"K1":["K1","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"L1":["L1","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"M1":["M1","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"N1":["N1","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"O1":["O1","F9","F7","E6","D6","H6","I6","H9","H10","H5"],"H6":["H6","F9","E8","E6","E10","E11","F10","F7","F5","J7","I7","C6","D6","G8","H9","I6","J5","J8","I8","G4","G5","H5","K8","F3"]}
+const fromCell=v=>(15-Number(v.slice(1)))*15+v.charCodeAt(0)-65
+function variation(cell){
+const group=games[game],found=group.lines.indexOf(cell)
+if(found>=0)return found
+const i=paths.length
+paths.push(paths[0].concat(book[cell].map((v,j)=>({p:fromCell(v),k:j%2?1:2,id:Math.random()}))))
+names.push('白 '+cell+' · 黑 '+book[cell][1])
+group.lines[i]=cell
+return i
+}
+function makeGroup(study){
+const root=study?[110,94,112,96,126,98,140,124,141,154,127].map((p,i)=>({p,k:i%2+1,id:Math.random()})):paths[b].slice(0,n)
+snapshot();game=games.length
+games.push({label:study?'白先必败 · '+(game+1):'棋群 '+(game+1),root:root.length,study,lines:['']})
+paths=[root];names=['起始局面'];b=0;n=root.length;hover=-1
+if(study){mode=2;$('side').selectedIndex=0;for(const cell of ['H6','E8','F9','I8','F5','E6'])variation(cell)}
+render()
+}
+$('choose').replaceChildren(new Option('白方首着',''),...Object.keys(book).sort((a,b)=>fromCell(a)-fromCell(b)).map(v=>new Option('白 '+v,v)))
+$('choose').onchange=e=>{if(!e.target.value){$('home').click();return}b=variation(e.target.value);n=games[game].root+1;mode=2;render()}
+$('step').onclick=()=>{if(n<paths[b].length)n++;render()}
+$('end').onclick=()=>{n=paths[b].length;render()}
+$('copy').onclick=()=>makeGroup(false)
+$('home').onclick=()=>{b=0;n=games[game].root??paths[0].length;if(games[game].study)mode=2;render()}
+$('rename').onclick=()=>{const v=prompt('棋群名称',games[game].label);if(v?.trim()){games[game].label=v.trim();render()}}
+
+function locate(e){let r=c.getBoundingClientRect(),x=Math.round((e.clientX-r.left)*16/r.width)-1,y=Math.round((e.clientY-r.top)*16/r.height)-1;return x<0||x>14||y<0||y>14?-1:y*15+x}
+c.onpointermove=e=>{hover=locate(e);draw()};c.onpointerleave=()=>{hover=-1;draw()};c.onclick=e=>activated?undefined:plainBoard()&&(e.altKey||e.shiftKey||e.ctrlKey)&&!(e.altKey&&e.shiftKey&&!e.ctrlKey)?undefined:e.altKey&&e.ctrlKey&&e.shiftKey?sourceClick(locate(e)):peek||(e.altKey&&e.shiftKey)?followMove(e):e.altKey?traceThree(locate(e)):e.ctrlKey?previewAt(locate(e)):e.shiftKey?inspect(locate(e)):play(locate(e))
+buttons.forEach((el,i)=>el.onclick=()=>{mode=i;render()})
+$('undo').onclick=()=>{if(n)n--;render()};$('redo').onclick=()=>{if(n<paths[b].length)n++;render()}
+$('fork').onclick=()=>{let s=prompt('分支名称','分支 '+paths.length);if(s?.trim()){branch(s.trim());render()}}
+$('branches').onchange=e=>{b=+e.target.value;n=paths[b].length;render()}
+$('side').onchange=render
+$('double').onchange=$('show').onchange=()=>{updateScores();draw()}
+function reset(example){if(example==='loss'){makeGroup(true);return}
+snapshot();game=games.length;games.push({label:(example==='rush'?'冲四示例 ':example==='triples'?'三子棋形 ':example==='layout'?'九子布局 ':example?'跳二示例 ':'棋局 ')+(game+1)})
+paths=[[]];names=['主线'];b=n=0;mode=2;hover=-1;$('side').selectedIndex=0
+const moves=example==='rush'?[154,155,156,109,110,112,49,51,53,-153,-108,-48]:example==='triples'?[154,155,156,109,110,112,49,51,53]:example==='layout'?[110,112,-94,-98,126,-96,140,-124,-154]:example?[111,113]:[]
+paths[0]=moves.map(v=>({p:Math.abs(v),k:v<0?2:1,id:Math.random()}))
+n=moves.length;render()
+}
+$('demo').onchange=e=>{reset(e.target.value);e.target.selectedIndex=0};$('fresh').onclick=()=>reset(false)
+document.onkeydown=e=>{if($("guide")?.open||$("tour")?.open)return;if(e.key==="Escape"){if(lastView)toggleLast();else inspect(-1)};if(e.ctrlKey&&e.key==='z'){e.preventDefault();$('undo').click()}else if(/^[123]$/.test(e.key))buttons[e.key-1].click()}
+render()
+</script><style>
+#guide{width:min(1000px,96vw);height:min(760px,92dvh);padding:0;border:0;border-radius:18px;color:#203731;box-shadow:0 18px 70px #132e3550}
+#guide::backdrop{background:#112d2b77}
+#guide .top{height:62px;padding:0 20px;border-bottom:1px solid #dce5df}
+#guide .split{display:grid;grid-template-columns:1fr 1fr;height:calc(100% - 62px)}
+#terms,#examplePane{min-height:0;overflow:auto;padding:16px 20px;overscroll-behavior:contain}
+#terms h3{font-size:13px;color:#57756a;margin:15px 4px 7px}
+#terms button{display:grid;grid-template-columns:32px 1fr;gap:6px;align-items:center;text-align:left;width:100%;margin-bottom:6px;padding:10px;line-height:1.55}
+#terms button[aria-pressed=true]{background:#e3f2ec;border-color:#328774}
+#terms button span{font-size:19px;text-align:center}
+#terms small{display:block;line-height:1.55}
+#examplePane{background:#f4f7f3;border-left:1px solid #dce5df}
+#examplePane h2{margin:6px 0 10px;font-size:21px}
+#examplePane p,#terms p{line-height:1.7;margin:8px 0}
+#mini{display:block;width:min(100%,44vh);margin:14px auto;border-radius:13px;background:linear-gradient(125deg,#efd09a,#e7b97a)}
+#caption{background:white;padding:12px;border-radius:10px}
+#terms input{width:100%;border:1px solid #cddbd4;border-radius:8px;padding:10px;font:inherit;cursor:text}
+@media(max-width:720px){#guide .split{grid-template-columns:1fr;grid-template-rows:43% 57%}#terms,#examplePane{padding:10px}#mini{width:min(100%,29vh)}#examplePane{border-top:1px solid #cddbd4}#guide .top small{display:none}}
+</style>
+<style>/* Viewport shell and shared scroll surfaces */
+html,body{height:100%;overflow:hidden}
+main{display:grid;height:100dvh;grid-template-rows:auto minmax(0,1fr);padding-bottom:12px}
+header{max-height:38dvh;overflow:auto;min-height:min(78px,26dvh)}
+section{min-height:0;grid-template-rows:minmax(0,1fr)}
+#desk,aside{min-height:0;max-height:100%;overflow:auto;overscroll-behavior:contain}
+#desk{max-width:min(100%,max(510px,calc(100dvh - 235px)))}
+aside{padding-right:3px}
+aside>article{flex:none}
+#guide{overflow:hidden}
+#guide .split{min-height:0}
+#drawer{overscroll-behavior:contain}
+*::-webkit-scrollbar{width:5px;height:5px;background:transparent;border:0}
+*::-webkit-scrollbar-track,*::-webkit-scrollbar-track-piece,*::-webkit-scrollbar-corner{background:transparent;border:0;box-shadow:none}
+*::-webkit-scrollbar-button{display:none;width:0;height:0}
+*::-webkit-scrollbar-thumb{background:rgba(49,86,72,.21);border:none;border-radius:99px;min-height:28px;box-shadow:none}
+*::-webkit-scrollbar-thumb:hover{background:rgba(49,86,72,.38)}
+*::-webkit-scrollbar-thumb:active{background:rgba(35,82,66,.53)}
+@supports not selector(::-webkit-scrollbar){*{scrollbar-width:thin;scrollbar-color:rgba(49,86,72,.24) transparent}}
+@media(max-width:820px){
+section{display:block;overflow:auto;overscroll-behavior:contain}
+#desk,aside{max-height:none;max-width:none;overflow:visible}
+aside{margin-top:14px;padding:0}
+header{gap:6px}
+header select,header button{padding:7px}
+}
+@media(max-width:1130px){
+body:has(#drawer:not([hidden])) main{height:66dvh;padding-bottom:6px}
+}
+@media(min-width:821px) and (max-height:740px){#desk{padding:10px;max-width:min(100%,max(410px,calc(100dvh - 230px)))}#tools button{padding:6px 7px}#tools{font-size:13px}canvas{margin:9px 0}}@media(max-height:480px){header{max-height:27dvh;min-height:0}}
+@media(forced-colors:active){*{scrollbar-color:auto}*::-webkit-scrollbar-thumb{background:ButtonText}}
+</style><style>main{max-width:1600px;padding-inline:18px}
+header{min-height:62px;padding:10px 2px}
+header button,header select{padding:7px 11px}
+section{gap:14px;grid-template-columns:clamp(254px,21vw,310px) minmax(0,1fr) clamp(298px,23vw,345px);grid-template-areas:"library board settings"}
+section>article,section>aside{border:1px solid #dce5dd;border-radius:16px;padding:14px;background:#fff;min-width:0;min-height:0}
+#library{grid-area:library;display:flex;flex-direction:column;gap:10px;overflow:auto}
+#library .row{gap:6px}
+#library button,#library select{font-size:13px;padding:7px 9px}
+#library #branches{margin:0;flex:none}
+#library #tree{margin:0;min-height:90px;max-height:none;flex:1}
+#library #tree button{font-size:13px;display:block;text-align:left;text-overflow:ellipsis;overflow:hidden}
+#library details{border-top:1px solid #e2eae3;margin:0;padding-top:10px}
+#library #cluster{font-size:16px;flex:1;max-width:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#library .divider{padding-top:12px;border-top:1px solid #e2eae3}
+#library #study{padding:8px 10px;border-radius:10px;background:#f1f6f2}
+#study p{margin:0 0 7px!important}
+#study #choose{max-width:94px}
+#library #study button{padding:6px}
+#desk{grid-area:board;align-self:stretch;width:100%;max-width:none;display:grid;grid-template-rows:auto minmax(0,1fr) auto 44px;gap:7px;overflow:hidden}
+#boardSpace{container-type:size;display:grid;place-items:center;min-height:0;min-width:0}
+#board{width:min(100cqw,100cqh);height:min(100cqw,100cqh);margin:0}
+#tools button,#side{padding:7px 9px}
+#tools{justify-content:center}
+#messages{overflow:auto;line-height:20px;overflow-wrap:anywhere}
+#messages #info{min-height:0}
+#messages:has(#scoreNote:not([hidden])) #info:empty{display:none}
+#status{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}
+#bar{flex-wrap:nowrap}
+#bar small{white-space:nowrap}
+section>aside{grid-area:settings;gap:10px;overflow:hidden}
+#tabs{display:flex;gap:4px;border-radius:11px;padding:4px;background:#edf2ee;flex:none}
+#tabs button{background:none;border:none;flex:1;color:#576e65;font-size:14px;padding:7px}
+#tabs .chosen{background:white;color:#115644;font-weight:600;box-shadow:0 1px 5px #163d2e16}
+#tabs [data-page=lines]{display:none}
+#analytics,#grading{flex:1;overflow:auto;min-height:0;padding:0 4px 6px 0}
+#analytics label{margin-top:8px;gap:6px}
+#analytics>.row:first-child{margin-bottom:5px;padding-bottom:12px;border-bottom:1px solid #e2eae3}
+#analytics select{padding:5px}
+#analytics>label small,#layers small{font-variant-numeric:tabular-nums;color:#366254}
+#analytics #layers{padding-bottom:7px;border-bottom:1px solid #e2eae3}
+#analytics input{accent-color:#237361}
+section:not([data-view=score]) #grading,section[data-view=score] #analytics{display:none}
+#grading p{font-size:13px;line-height:1.75;color:#60756d}
+#grading button{width:100%}
+#grading #policies select,#grading #policies label{width:100%}
+#grading #policies label{justify-content:space-between}
+#grading #policies label select{width:65%}
+#policyNote{padding:10px;background:#edf5ef;border-radius:9px;line-height:1.65;width:100%}
+#mixControl{margin-top:10px}
+body:has(#drawer:not([hidden])) main{margin:auto;height:100dvh;padding-bottom:12px}
+@media(min-width:921px){
+#drawer{top:62px;bottom:12px;right:max(12px,calc((100vw - 1600px)/2 + 14px));width:clamp(300px,24vw,360px);height:auto;border-radius:16px;box-shadow:0 5px 25px #19393026}
+}
+@media(max-width:1179px){
+section{grid-template-columns:minmax(0,1fr) 300px;grid-template-areas:"board settings";grid-template-rows:minmax(0,1fr)}
+#tabs [data-page=lines]{display:block}
+section:not([data-view=lines]) #library{display:none}
+section[data-view=lines] #analytics{display:none}
+section[data-view=lines] #library{grid-area:settings;z-index:1;margin-top:62px;border:none;background:transparent;box-shadow:none;padding-top:4px}
+header small{display:none}
+}
+@media(max-width:920px){
+#drawer{height:35dvh;bottom:0;top:auto;width:100%}
+body:has(#drawer:not([hidden])) main{height:65dvh}
+#tools button{font-size:13px;padding:6px}
+}
+@media(max-width:820px){
+main{padding-inline:9px}
+section{display:flex;flex-direction:column;gap:10px;overflow:auto}
+#desk{order:0;display:block;flex:none;padding:10px}
+#boardSpace{container-type:normal;margin:8px 0}
+#board{width:100%;height:auto}
+section>aside{order:1;flex:none;padding:10px}
+#messages{max-height:80px}
+section[data-view=lines] #library{order:2;flex:none;max-height:520px;margin-top:0;background:white;padding:12px}
+header{padding:8px 0;gap:5px}
+header button,header select{font-size:13px;padding:6px}
+#games{max-width:30vw}
+}
+@media(max-height:760px) and (min-width:821px){
+main{padding-bottom:8px}
+header{min-height:52px;padding:6px 0}
+section>article,section>aside{padding:10px}
+#desk{gap:4px;grid-template-rows:auto minmax(0,1fr) auto 37px}
+#tools button,#side{padding:5px 7px;font-size:13px}
+#messages{line-height:18px}
+#analytics label{margin-top:5px}
+#analytics{font-size:13px}
+#library{gap:7px}
+#library #tree button{height:36px}
+}
+</style><dialog id=guide aria-labelledby=guideTitle>
+<div class="row top"><h3 id=guideTitle>沙盘说明</h3><small>点选定义查看示例</small><button id=exitGuide class=push>关闭 ×</button></div>
+<div class=split><div id=terms><input type=search id=lookup placeholder="搜索定义或快捷键" aria-label="搜索说明"><div id=glossary></div></div>
+<div id=examplePane><small>示例抽屉　/　局部棋盘</small><h2 id=termName></h2><p id=definition></p>
+<svg id=mini viewBox="0 0 360 360" role=img></svg><p id=caption></p><small>图中仅突出相关标记。示例独立于当前棋局。</small></div></div>
+</dialog>
+<script>
+;(()=>{
+const el=id=>document.getElementById(id),dialog=el('guide')
+const list=[
+['棋形与源点','●●','连二与跳二','两颗同色棋相连，或中间隔一个空位。','D5 F5','','C5o E5o G5o','D5、F5 是跳二。补 E5 可成连三，补 C5 或 G5 可成跳三。能再补一子变成活四，才算活三。'],
+['棋形与源点','●●●','连三、跳三与双跳三','三颗同色棋相邻，或相邻两子间各至多空一格。','C7 E7 G7 C5 D5 F5 C3 D3 E3','','B7o D7o F7o H7o B5o E5o G5o B3o F3o','自上而下是双跳三、跳三、连三。两端开放时，图中分别有 4、3、2 个标准源点。三子分析里的三不一定是活三。'],
+['棋形与源点','○','标准源点','沿棋形所在直线，能继续发展的空位。','D5 E5','','C5o F5o','连二的 C5、F5 都能补成活三。二的源点须能成活三，三的源点包括两端及内部空位。形状和颜色可在分析栏调整。'],
+['策应关系','●','内策应点','当前版本按距源点一格判为内点。','D5 E5','','C5o C6i B6i D6i','以 C5 为源点，排除横线，向上、左上、右上各走一格。图中只展示上半边。受阻且无法形成活三的线路不计。'],
+['策应关系','＋','外策应点','沿有效射线距源点两格的空位。','D5 E5','','C5o C7x A7x E7x','从 C5 向上两格到 C7。中间的 C6 必须畅通。与原棋形共线的方向不参与策应。'],
+['策应关系','⬮','二重内策应点','同一棋组的两个源点共同指向一个内点。','D5 F5','','C5o E5o D6r','C5、E5 各沿斜线走一格，都到达 D6。红色尖橄榄表示两条内策应关系。'],
+['策应关系','⬮','二重外策应点','同一棋组的两个源点共同指向一个外点。','D5 E5 F5','','C5o G5o E7g','C5 和 G5 沿相反的斜向各走两格，在 E7 相交。绿色尖橄榄表示二重外点。'],
+['策应关系','▲','三重外策应点','三个不同源点共同指向一个外点。','D5 F5','','C5o E5o G5o E7t','从 C5、E5、G5 分别沿斜、竖、斜方向延伸两格，都到达 E7。同一源点只计一次。'],
+['策应关系','◉','后继点','己方已有策应子后，再补此处可与源点、策应子形成活三。','D5 E5 C6','','C5o C7s C4s','C6 是策应子。再补 C7 或 C4，接着落 C5，可在横、竖两个方向成活三。按盘面判断，不限先后手。Ctrl＋左键可预览对应源点。'],
+['策应关系','☯','双方后继点重合','同一空位同时是黑方和白方的后继点时，显示半透明太极图。','B5 C4 D5','E5 F5 F7','D6y','D6 对双方都有策应价值。选择双方效果并打开后继点图层即可看到太极。Shift 点击格点可分别查看黑白来源，切到单方时恢复渐变圆。'],
+['策应关系','◎','同心重叠与图层','多份独立效果重合时，后画的标记向内缩小。','D5 F5 D7 F7','','D6r D6z','D5、F5 和 D7、F7 两组跳二分别在 D6 形成二重内点。二、三同色同格时优先展示三的分析。冲、必和三三角标独立显示。用 Shift＋左键查看各项来源。'],
+['战术标记','☰','三三点','落一子，同时在至少两个方向形成活三。','D5 F5 E4 E6','','E5b','黑落 E5 后，横向 D5–E5–F5、纵向 E4–E5–E6 均为活三。三横杠可放在左下角或居中。Alt＋左键查看线路。'],
+['战术标记','冲','冲四点','落子后，该组四子只剩一个成五点。','C5 D5 E5','B5','F5c G5w','黑落 F5 后，B5 已被白棋堵住，只有 G5 能让这条线成五。左下角的「冲」与其他效果可同时显示。'],
+['战术标记','必','必堵点','对方下一手能成五，己方不能先赢，且只有一个位置要堵。','B5','C5 D5 E5 G5','F5m','轮到黑棋。白棋只差 F5 即可成五，黑必须堵 F5。自动走必只补唯一必堵点，回看和悔棋不会自动补子。'],
+['战术标记','危','多个成五点','对方有多个不同的成五点，无法一手全堵。','','C5 D5 E5 F5','B5v G5v','轮到黑棋。即使堵住 B5，白方仍可下 G5 成五。自动走必会停下，让你查看全部威胁。'],
+['战术标记','☱','三四点','在两个方向同时形成四和活三。','C5 D5 E5 F4 F6','B5','F5q G5w','黑落 F5 后，横向冲四，纵向活三。顶横断开的 ☱ 与三三点 ☰ 区分。Alt＋左键查看两条线路。'],
+['操作与棋群','T','激活原有棋形','按住 T，只查看最后一手作为策应子产生的后继点。','D5 E5 C6','','C6l C5o C7s C4s','最后一手 C6 踩中原有 D5、E5 的内策应点。按住 T 可见 C4 和 C7 两个后继点，青圈表示旧棋组，紫圈表示源点。松开恢复之前的视图。'],
+['操作与棋群','◎','最后一手的新棋形','Ctrl＋Alt＋Shift 点击红点棋子，单独查看它参与组成的二和三。','D5 F5 C6','','F5l C5o E5o G5o C7s','这里假设 F5 是最后一手。它与 D5 组成跳二，已有的 C6 可策应 C5。只保留新棋组的源点、策应点和后继点。再次三键点击红点或按 Esc 退出。'],
+['操作与棋群','胜','胜负优先','评分默认先看双方成五机会，再看普通分数。','B5 D5 E5 F5','','C5o','C5 直接成五，标「胜」。有无法同时防住的成五点标「赢」，对方有强制胜法标「败」。基础档检查下一手成五和双重成五威胁。深度档还查有限连续冲四，并扣除最强应手的战术估分。悬停可看应手。未标胜败不代表安全。'],
+['操作与棋群','＋','格点评分','勾选上方「评分」，查看下一手在各空格能创造多少己方效果。','D5','','F5o','以当前落子颜色试下，只计开启的分析项。每项新增关系计 1 分，二重计 2，三重计 3；三三、三四、冲四各按格计一次。右下方数字沿细线指向左上方的所属格点，悬停格点可查看明细。原始点权不扣损失。攻防综合可调整防守系数。二阶策略用固定战术权重计算各空点的价值净增，再取第二高或前两名平均，缺项按零计算。它没有实际搜索对方应手，不能保证两个机会彼此独立。'],
+['操作与棋群','⌖','来源追踪','Ctrl＋Alt＋Shift＋左键追踪来源，Shift＋左键打开详情。','C5 D5 E5','B5','F5c G5w C5a D5a E5a','追踪 F5 时，青圈表示来源棋子，橙圈表示后续成五点。策应关系中的紫圈表示源点。若有多个效果，点选菜单中的一项。'],
+['操作与棋群','↗','预览与线路','Ctrl＋左键试下后继点，Alt＋左键查看三三线路。','D5 E5 C6','','C7s C5b','先在 C7 预览，再点 C5 查看横、竖两条线。简洁模式会隐藏其他标记。右下角小字中「试」是模拟手，「落」是成三位置，「空」是跳空格。Esc 退出。'],
+['操作与棋群','⑂','棋群与分支','按住 Alt＋Shift 查看已收录的下一手，左键沿分支走。','D5 E5','E6','C5p F5p','此例有 C5 和 F5 两个黑方分支。相同走法合并显示，同格有黑白两种走法时点左半选黑、右半选白。回到历史节点直接续下会创建分支。'],
+['操作与棋群','↶','落子、悔棋与保存','数字键 1、2、3 切换黑棋、白棋、交替。Ctrl＋Z 悔棋。','D5 F5','E5','F5l','红点表示上一手。点击重做可前进一步。棋局和分支保存在当前浏览器。清除本地数据可能丢失记录。沙盘按自由规则分析，不递归判断禁手。']
+]
+function diagram(item){
+const [,,name,,black,white,markers]=item
+let svg=''
+for(let i=1;i<=9;i++){
+const t=36*i
+svg+='<path stroke="#946c3c" stroke-width=".9" d="M36 '+t+'H324 M'+t+' 36V324"/><g fill="#684723" font-size="12" text-anchor="middle"><text x="'+t+'" y="21">'+String.fromCharCode(64+i)+'</text><text x="16" y="'+(t+4)+'">'+(10-i)+'</text></g>'
+}
+const symbols={y:'☯',o:'○',i:'●',x:'＋',t:'▲',b:'☰',q:'☱',c:'冲',m:'必',v:'危',w:'○',a:'○',l:'●'}
+const palette={o:'#c03929',i:'#165caa',x:'#087253',t:'#087253',w:'#b75a14',a:'#078975',l:'#ed6441',m:'#fff',v:'#fff'}
+for(const [cells,type] of [[black,'B'],[white,'W'],[markers,'']])for(const cell of cells.split(' ').filter(Boolean)){
+const code=type||cell[2]
+svg+='<g transform="translate('+((cell.charCodeAt(0)-64)*36)+' '+((10-Number(cell[1]))*36)+')">'
+if('BWsp'.includes(code))svg+='<circle r="15" fill="'+(code==='W'?'#fff':'#192122')+'" opacity="'+(code==='s'?.2:code==='p'?.6:1)+'" stroke="'+(code==='p'?'#168771':'#463a3022')+'" stroke-width="2" stroke-dasharray="'+(code==='p'?'4 3':'none')+'"/>'
+else if('rgz'.includes(code))svg+='<path d="M0 -13Q14 0 0 13Q-14 0 0 -13" transform="scale('+(code==='z'?.58:1)+')" fill="'+(code==='g'?'#00813e':'#da2426')+'" stroke="#ffe1bc" opacity=".83"/>'
+else svg+='<text text-anchor="middle" dominant-baseline="central" font-weight="bold" font-size="'+(code==='a'?36:code==='l'?10:'imvc'.includes(code)?14:25)+'" x="'+('mvc'.includes(code)?-10:0)+'" y="'+('mv'.includes(code)?-10:code==='c'?10:0)+'" fill="'+(palette[code]||'#142d2b')+'" stroke="'+('mv'.includes(code)?'#834522':'none')+'" paint-order="stroke" stroke-width="2">'+symbols[code]+'</text>'
+svg+='</g>'
+}
+el('mini').innerHTML=svg;el('mini').setAttribute('aria-label',name+' 示例')
+}
+function select(item,btn){
+for(const entry of el('glossary').querySelectorAll('button'))entry.setAttribute('aria-pressed',String(entry===btn))
+el('termName').textContent=item[2];el('definition').textContent=item[3];el('caption').textContent=item[7]
+diagram(item);el('examplePane').scrollTop=0
+}
+function filter(){
+const box=el('glossary');box.replaceChildren()
+let heading=''
+for(const item of list){
+if(!item.join(' ').toLowerCase().includes(el('lookup').value.trim().toLowerCase()))continue
+if(heading!==item[0]){heading=item[0];let h=document.createElement('h3');h.textContent=heading;box.append(h)}
+let btn=document.createElement('button')
+btn.innerHTML='<span>'+item[1]+'</span><div><b>'+item[2]+'</b><small>'+item[3]+'</small></div>'
+btn.onclick=()=>select(item,btn);box.append(btn)
+}
+if(box.firstChild)box.querySelector('button').click()
+else box.textContent='没有匹配项，请换个关键词。'
+}
+el('lookup').oninput=filter
+el('guideOpen').onclick=()=>{setPeek(false);el('lookup').value='';filter();dialog.showModal();el('terms').scrollTop=0}
+el('exitGuide').onclick=()=>dialog.close()
+dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close()})
+})()
+</script>
+<style>
+#tour{width:min(1500px,98vw);height:96dvh;max-width:none;max-height:none;padding:0;border:0;border-radius:16px;color:#203731;background:#fff}
+#tour::backdrop{background:#13282099}
+#tour .tourWrap{height:100%;display:grid;grid-template-columns:minmax(0,1fr) 320px}
+#training{overflow:hidden;background:#f1f3ee;position:relative}
+#training iframe{border:0;transform-origin:top left;display:block}
+#lesson{padding:22px;overflow:auto;display:flex;flex-direction:column;gap:16px}
+#lesson h2,#lesson p{margin:0}
+#lesson p{line-height:1.85}
+#lesson select{width:100%}
+#lesson progress{width:100%;height:6px;accent-color:#16725f;flex:none}
+#lesson .tip{padding:12px 14px;background:#eef6f1;color:#245f50;border-radius:12px;line-height:1.8}
+#lesson footer{margin-top:auto}
+#lesson .action{border-color:#217865;color:#175f51;font-weight:600}
+@media(max-width:850px){#tour .tourWrap{grid-template-columns:100%;grid-template-rows:51% 49%}#lesson{gap:9px;padding:12px 16px}#lesson h2{font-size:18px}#lesson footer{position:sticky;bottom:-12px;background:white;padding:8px 0}}
+</style>
+<dialog id=tour aria-label="沙盘新手引导">
+<div class=tourWrap><div id=training></div>
+<div id=lesson>
+<div class=row><b>新手引导</b><small id=stepNum></small><button class=push id=quitTour>退出 ×</button></div>
+<progress id=lessonProgress></progress><select id=lessonChoice aria-label="跳转到引导步骤"></select>
+<h2 id=lessonTitle></h2><p id=lessonBody></p>
+<div class=tip id=lessonTip></div>
+<button class=action id=tryIt></button><small id=feedback aria-live=polite></small>
+<footer><small>独立练习盘 · 可直接操作，退出不保存</small>
+<div class=row style="margin-top:10px"><button id=lessonBack>上一步</button><button id=restartLesson>重置</button><button class="push on" id=lessonNext>下一步 →</button></div></footer>
+</div></div></dialog>
+<script>
+;(()=>{
+const tour=$('tour'),host=$('training')
+const steps=[
+['落子与悔棋','选择下一手的颜色','点「黑棋」或「白棋」可以连续摆同色棋。「交替」会按上一手换色。试着在练习盘上点几下。','点「悔棋」退一步，「重做」向前一步。数字键 1、2、3 也能切换落子模式。','切换交替并下一手','观察下方「下一手」的棋色变化。'],
+['分析图层','先选看哪一方','棋盘下方选「仅黑方」「仅白方」「双方效果」或「不显示效果」。双方效果下，深色标记属于黑方，浅色标记属于白方。切换筛选不改变落子颜色。','在右侧「棋形分析」勾选二或三。每一行都能单独开关，旁边数字是对应的格点数。','切换到仅白方','棋子没有移动，标记换到了白方。'],
+['源点与策应','从圆圈读到三角形','红圈 ○ 是标准源点。蓝点是内策应点，绿色加号是外策应点。内外分别距源点一格、两格。','红、绿尖橄榄代表两个源点指向同一格。绿三角代表三个。试着找 H10 的三角形和 G9 的红橄榄。','高亮 H10 的三个源点','紫圈标出 F8、H8、J8，青圈标出产生它们的 G8、I8。'],
+['追踪来源','看一个格子有哪些效果','Shift＋左键点击格点打开抽屉。点其中一项，就能看到它由哪些棋子产生。','Ctrl＋Alt＋Shift＋左键可直接追踪单个效果。多个效果重叠时会列出菜单。Esc 关闭。','打开 F5 的效果菜单','可以分别点击「三四点」「冲四点」和「标准源点」对比来源。'],
+['后继点与预览','先看变化，再决定是否落子','淡淡的黑色或白色圆片是后继点。按 Ctrl 点击 H10，查看试下之后哪些位置能形成战术机会。','预览不会落子。按 Alt 点击预览中的 H8 可看具体线路。再点一次收起，Esc 退出。','预览 H10，并查看 H8 线路','虚线圈表示试下的位置。棋盘下方会列出两条线路。'],
+['进攻标记','区分 ☰、☱ 和冲','☰ 表示一手形成两个方向的活三。☱ 顶横断开，表示一手形成活三和四。「冲」表示形成的这组四只有一个成五点。','看 F5。多个战术效果可以共存。Alt＋左键可高亮有效线路，下方会列出坐标。','高亮 F5 的三四线路','留意两种颜色的线路。试试右侧「简洁模式」和「右下角小字」。'],
+['防守提示','左上角的必与危','「必」是唯一要堵的位置。「危」表示对手有多个成五点，一手堵不完。防守提示按下一手棋色计算。','此处黑棋要堵 F5。在棋盘上方开启「自动走必」，程序只会补唯一必堵点。','开启自动走必','黑棋自动补在 F5。点击悔棋可回看原局面。'],
+['棋群与分支','从同一个局面试不同走法','棋群保存起始局面和各条分支。点击「新建分支」可命名，也可以悔棋后直接改走，原来的路线会保留。','在分支图点击节点回看。下拉菜单切换路线。「从此局面建棋群」可以把局部变化作为新的起点。','回退一手，改走 H9','分支图现在保留了两条路线。可用分支下拉菜单来回切换。'],
+['沿分支复盘','按住 Alt＋Shift 看下一手','半透明棋子和虚线圈代表已有分支的下一步。按住组合键，左键点选预览棋子，就能沿分支继续走。','有几个分叉就显示几种选择。松开组合键恢复棋盘。顶部「示例棋局」里还有更多棋群可供复盘。','显示分叉，点选任一预览棋子','试着点 H9 或 H10。退出引导后，可随时点击顶部「说明」查找定义。']
+]
+function example(i,action){
+const Q=id=>document.getElementById(id)
+Q('score').checked=false
+function lay(moves){
+paths=[moves.map((v,j)=>({p:Math.abs(v),k:v<0?2:1,id:j+1}))]
+names=['主线'];b=0;n=moves.length;mode=0;render()
+}
+function highlight(selector){
+document.querySelector('[data-page="'+(selector==='#tree'?'lines':'layers')+'"]').click()
+document.querySelectorAll('.lessonFocus').forEach(e=>e.classList.remove('lessonFocus'))
+const target=document.querySelector(selector)
+if(target){target.classList.add('lessonFocus');target.scrollIntoView({block:'nearest',inline:'nearest'})}
+}
+setPeek(false);inspect(-1);hover=-1;game=0;games=[{label:"练习棋群"}];Q('auto').checked=false;Q('side').selectedIndex=1
+for(const id of ['two','three','mixed','rush','double','show','must'])Q(id).checked=true
+settings.forEach(v=>{if(v)v[3]=true})
+if(i===0){lay([112]);if(action){mode=2;render();play(113)}highlight('#tools')}
+if(i===1){lay([111,113,-155,-156]);if(action){Q('side').selectedIndex=2;render()}highlight('#layers');Q('side').classList.add('lessonFocus')}
+if(i===2){lay([111,113]);if(action){selected=82;focusItem=effects[82].find(v=>v.i===4);draw()}highlight('#board')}
+if(i===3||i===5){lay([-151,152,153,154,140,170]);if(action){if(i===3)inspect(155);else traceThree(155)}highlight(i===3&&action?'#list':'#board')}
+if(i===4){lay([111,113,97]);if(action){previewAt(82);traceThree(112)}highlight('#board')}
+if(i===6){lay([151,-152,-153,-154,-156]);if(action)Q('auto').click();highlight('#tools label')}
+if(i>=7){lay([111,113,82]);if(i===8||action){n--;play(97)}if(i===8){n=2;render();if(action)setPeek(true)}highlight(i===7?'#tree':'#board')}
+}
+let frame,index=0,ready=false
+function fit(){
+if(!frame)return
+const w=host.clientWidth,h=host.clientHeight,scale=Math.min(1,w/990,h/750)
+if(!scale)return
+frame.style.width=Math.max(990,w/scale)+'px';frame.style.height=Math.max(750,h/scale)+'px';host.style.overflow='auto';host.style.overflow='hidden';frame.style.position='absolute';frame.style.left='0';frame.style.top='0';frame.style.transform='scale('+scale+')'
+}
+new ResizeObserver(fit).observe(host)
+function go(i){
+index=i
+const [name,title,body,tip,action]=steps[i]
+$('stepNum').textContent=(i+1)+' / '+steps.length
+$('lessonProgress').max=steps.length;$('lessonProgress').value=i+1
+$('lessonChoice').selectedIndex=i;$('lessonTitle').textContent=title
+$('lessonBody').textContent=body;$('lessonTip').textContent=tip
+$('tryIt').textContent=action;$('feedback').textContent=''
+$('lessonBack').disabled=!i;$('lessonNext').textContent=i===steps.length-1?'完成 ✓':'下一步 →'
+$('lesson').scrollTop=0
+if(ready)frame.contentWindow.runExample(i,false)
+}
+$('lessonChoice').replaceChildren(...steps.map(([name],i)=>new Option((i+1)+'　'+name,i)))
+$('lessonChoice').onchange=e=>go(+e.target.value)
+$('lessonNext').onclick=()=>index===steps.length-1?tour.close():go(index+1)
+$('lessonBack').onclick=()=>go(index-1)
+$('restartLesson').onclick=()=>go(index)
+$('tryIt').onclick=()=>{if(ready){frame.contentWindow.runExample(index,true);$('feedback').textContent=steps[index][5]}}
+$('quitTour').onclick=()=>tour.close()
+tour.onclose=()=>{ready=false;host.replaceChildren();frame=null}
+$('tourOpen').onclick=()=>{
+setPeek(false);ready=false;tour.showModal();go(0)
+const main=document.querySelector('main').cloneNode(true);main.querySelector('section').dataset.view='layers'
+for(const id of ['tree','layers','games','branches','choose'])main.querySelector('#'+id).replaceChildren()
+main.querySelector('#weightGrid').replaceChildren();main.querySelector('#guideOpen').remove();main.querySelector('#tourOpen').remove()
+const drawer=$('drawer').cloneNode(true);drawer.hidden=true;drawer.querySelector('#list').replaceChildren()
+const styles=[...document.querySelectorAll('style')].map(v=>v.outerHTML).join('')
+const logic=document.scripts[0].textContent.replaceAll('localStorage','practiceStorage')
+frame=document.createElement('iframe');frame.title='可操作的沙盘练习区'
+frame.onload=()=>{if(!frame?.contentWindow.runExample)return;ready=true;fit();go(index)}
+frame.srcdoc='<!doctype html><meta charset=utf-8>'+styles+'<style>.lessonFocus{outline:3px solid #21a082;outline-offset:2px;border-radius:8px}#layers.lessonFocus{outline-offset:0}</style>'+main.outerHTML+drawer.outerHTML+'<script>const practiceStorage={getItem(){return null},setItem(){}};'+logic+'\nwindow.runExample='+example.toString()+';<\/script>'
+host.append(frame);fit()
+}
+})()
+</script>
+</html>
+
+
+
+
+
+
+
+
+
+
